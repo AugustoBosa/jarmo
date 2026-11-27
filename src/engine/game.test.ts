@@ -113,7 +113,9 @@ describe('game', () => {
     expect(has(withOthers, cap)).toBe(false)
 
     // Só b0 tem lance: b1 em 41 fica sem casa (20 ocupada por aliada); b2..b4 fora
+    // b2..b4 'dead' e não 'off': peça off geraria reposição (lance livre, Jazir) e tiraria a proteção
     const alone = setup(PRESETS['jasir-oca'], { b0: '20', t1: '01', b2: null, b3: null, b4: null }, 'bottom')
+    for (const id of ['b2', 'b3', 'b4']) piece(alone, id).status = 'dead'
     expect(legalMoves(alone)).toEqual([cap])
     expect(has(alone, cap)).toBe(true)
   })
@@ -154,5 +156,107 @@ describe('game', () => {
     // casa ocupada por aliada
     expect(() => applyMove(s, { kind: 'step', pieceId: 'b1', from: '41', to: '40' })).toThrow()
     expect(JSON.stringify(s)).toBe(before)
+  })
+})
+
+describe('reposição', () => {
+  const reenterTo = (s: GameState) =>
+    legalMoves(s).map((m) => (m.kind === 'reenter' ? `reenter:${m.pieceId}>${m.to}` : m.kind))
+
+  it('a) promovida chega ao campo com peça off: reenter-after, reposição libera a vez', () => {
+    // b0 (promovida) sai de 12 para 00 (campo do bottom); t0 fora; b1 off
+    const s = setup(PRESETS['jarmo-brainking'], { b0: '12', t0: null, b1: null }, 'bottom')
+    piece(s, 'b0').promoted = true
+    const n = applyMove(s, { kind: 'step', pieceId: 'b0', from: '12', to: '00' })
+    expect(n.phase).toBe('reenter-after')
+    expect(n.turn).toBe('bottom')
+    // casas livres da fileira 4: 40 (b0 saiu) e 41 (b1 off)
+    expect(reenterTo(n)).toEqual(['reenter:b1>40', 'reenter:b1>41'])
+    const r = applyMove(n, { kind: 'reenter', pieceId: 'b1', to: '40' })
+    expect(piece(r, 'b0').promoted).toBe(false)
+    expect(piece(r, 'b1').status).toBe('board')
+    expect(piece(r, 'b1').at).toBe('40')
+    expect(r.turn).toBe('top')
+    expect(r.phase).toBe('move')
+    expect(r.history.at(-1)?.move).toEqual({ kind: 'reenter', pieceId: 'b1', to: '40' })
+  })
+
+  it('b) direito guardado sem peça off; reposição só no início do turno seguinte', () => {
+    // sem peça off: b0 chega ao campo, turno passa normal e ela continua promovida
+    const s = setup(PRESETS['jarmo-brainking'], { b0: '12', t0: null, b2: '20' }, 'bottom')
+    piece(s, 'b0').promoted = true
+    const n1 = applyMove(s, { kind: 'step', pieceId: 'b0', from: '12', to: '00' })
+    expect(n1.turn).toBe('top')
+    expect(n1.phase).toBe('move')
+    expect(piece(n1, 'b0').promoted).toBe(true)
+
+    // top captura b2 (fica off): no início do turno do bottom, há reposição
+    const n2 = applyMove(n1, { kind: 'step', pieceId: 't1', from: '01', to: '20', capture: 'b2' })
+    expect(n2.turn).toBe('bottom')
+    expect(n2.phase).toBe('reenter-before')
+    // 40 livre e 42 livre (b2 saiu)
+    expect(reenterTo(n2)).toEqual(['reenter:b2>40', 'reenter:b2>42'])
+
+    const n3 = applyMove(n2, { kind: 'reenter', pieceId: 'b2', to: '42' })
+    expect(n3.phase).toBe('move')
+    expect(n3.turn).toBe('bottom')
+    expect(piece(n3, 'b0').promoted).toBe(false)
+  })
+
+  it('c) sem casa livre não repõe; abrindo casa com lance próprio, repõe logo após o lance', () => {
+    // fileira 4: 40..43 top (paradas, não se movem), 44 b2; b0 promovida em 00; b1 off
+    const base = {
+      b0: '00', b1: null, b2: '44', b3: '31', b4: '22',
+      t0: '40', t1: '41', t2: '42', t3: '43',
+    }
+    const s = setup(PRESETS['jarmo-brainking'], base, 'bottom')
+    piece(s, 'b0').promoted = true
+    const n = applyMove(s, { kind: 'step', pieceId: 'b4', from: '22', to: '10' })
+    expect(n.turn).toBe('top')
+    expect(n.phase).toBe('move')
+
+    // b2 sai de 44 para 32: abre casa e o direito vale na sequência do mesmo jogador
+    const s2 = setup(PRESETS['jarmo-brainking'], base, 'bottom')
+    piece(s2, 'b0').promoted = true
+    const o = applyMove(s2, { kind: 'step', pieceId: 'b2', from: '44', to: '32' })
+    expect(o.phase).toBe('reenter-after')
+    expect(o.turn).toBe('bottom')
+    expect(reenterTo(o)).toEqual(['reenter:b1>44'])
+  })
+
+  it('d) jarmo-ludos: skip-reentry aparece e encerra a reposição sem gastar o direito', () => {
+    const s = setup(PRESETS['jarmo-ludos'], { b0: '12', t0: null, b1: null }, 'bottom')
+    piece(s, 'b0').promoted = true
+    const n = applyMove(s, { kind: 'step', pieceId: 'b0', from: '12', to: '00' })
+    expect(has(n, { kind: 'skip-reentry' })).toBe(true)
+    const r = applyMove(n, { kind: 'skip-reentry' })
+    expect(r.turn).toBe('top')
+    expect(r.phase).toBe('move')
+    expect(piece(r, 'b0').promoted).toBe(true)
+    expect(piece(r, 'b1').status).toBe('off')
+  })
+
+  it('e) jasir-oca (turn-cost): promovida capturada fica off; reposição aparece junto com steps e encerra o turno', () => {
+    const s = setup(PRESETS['jasir-oca'], { b2: '20' }, 'top')
+    piece(s, 'b2').promoted = true
+    // t1 em 01 captura b2 promovida em 20
+    const n = applyMove(s, { kind: 'step', pieceId: 't1', from: '01', to: '20', capture: 'b2' })
+    expect(piece(n, 'b2').status).toBe('off')
+    expect(piece(n, 'b2').promoted).toBe(false)
+    expect(n.turn).toBe('bottom')
+    expect(n.phase).toBe('move')
+    expect(has(n, { kind: 'reenter', pieceId: 'b2', to: '42' })).toBe(true)
+    expect(legalMoves(n).some((m) => m.kind === 'step')).toBe(true)
+    const r = applyMove(n, { kind: 'reenter', pieceId: 'b2', to: '42' })
+    expect(piece(r, 'b2').status).toBe('board')
+    expect(piece(r, 'b2').at).toBe('42')
+    expect(r.turn).toBe('top')
+  })
+
+  it('f) jasir-oca: peça dead nunca gera reenter', () => {
+    const s = setup(PRESETS['jasir-oca'], { b2: '20' }, 'top')
+    const n = applyMove(s, { kind: 'step', pieceId: 't1', from: '01', to: '20', capture: 'b2' })
+    expect(piece(n, 'b2').status).toBe('dead')
+    expect(legalMoves(n).some((m) => m.kind === 'reenter')).toBe(false)
   })
 })
