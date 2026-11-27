@@ -1,8 +1,9 @@
 import { describe, it, expect } from 'vitest'
 import { PRESETS } from './rules'
-import type { RuleConfig } from './rules'
+import type { PresetId, RuleConfig } from './rules'
 import { type NodeId, type Side, neighbors, rowOf } from './board'
-import { type GameState, type Move, newGame, pieceAt, legalMoves, applyMove } from './game'
+import { type GameState, type Move, newGame, pieceAt, legalMoves, applyMove, score } from './game'
+import { rng } from './rng'
 
 // Posiciona peças a partir do início; null = fora do tabuleiro ('off')
 function setup(rules: RuleConfig, placements: Record<string, NodeId | null>, turn: Side): GameState {
@@ -259,4 +260,129 @@ describe('reposição', () => {
     expect(piece(n, 'b2').status).toBe('dead')
     expect(legalMoves(n).some((m) => m.kind === 'reenter')).toBe(false)
   })
+})
+
+describe('repetição, fim e pontos', () => {
+  const mv = (pieceId: string, from: NodeId, to: NodeId): Move => ({ kind: 'step', pieceId, from, to })
+  const has = (s: GameState, m: Move) =>
+    legalMoves(s).some((x) => JSON.stringify(x) === JSON.stringify(m))
+  const run = (s: GameState, seq: [string, NodeId, NodeId][]) =>
+    seq.reduce((acc, [id, f, t]) => applyMove(acc, mv(id, f, t)), s)
+
+  it('a) block N=4: o 5º vai-e-volta é ilegal; outro destino da mesma peça continua legal', () => {
+    // b0 oscila 20↔41 (b1 fora da casa 41); t0 oscila 00↔12
+    const s = run(setup(PRESETS['jarmo-brainking'], { b0: '20', b1: null }, 'bottom'), [
+      ['b0', '20', '41'], ['t0', '00', '12'],
+      ['b0', '41', '20'], ['t0', '12', '00'],
+      ['b0', '20', '41'], ['t0', '00', '12'],
+      ['b0', '41', '20'], ['t0', '12', '00'],
+    ])
+    expect(s.turn).toBe('bottom')
+    expect(s.result).toBeNull()
+    expect(has(s, mv('b0', '20', '41'))).toBe(false)
+    expect(has(s, { kind: 'step', pieceId: 'b0', from: '20', to: '01', capture: 't1' })).toBe(true)
+  })
+
+  it('b) block N=1 (jarmo-bead): voltar imediatamente é ilegal', () => {
+    const s = run(setup(PRESETS['jarmo-bead'], { b0: '20', b1: null }, 'bottom'), [
+      ['b0', '20', '41'], ['t0', '00', '12'],
+    ])
+    expect(has(s, mv('b0', '41', '20'))).toBe(false)
+    expect(legalMoves(s).length).toBeGreaterThan(0)
+  })
+
+  it('c) ends-game (jarmo-ludos): os dois fazem vai-e-volta 4 vezes → repetição', () => {
+    const s0 = setup(PRESETS['jarmo-ludos'], { b0: '20', b1: null, t0: '10' }, 'bottom')
+    const seq: [string, NodeId, NodeId][] = [
+      ['b0', '20', '41'], ['t0', '10', '22'],
+      ['b0', '41', '20'], ['t0', '22', '10'],
+      ['b0', '20', '41'], ['t0', '10', '22'],
+      ['b0', '41', '20'],
+    ]
+    const almost = run(s0, seq)
+    expect(almost.result).toBeNull() // só o bottom tem 4; o top ainda não
+    const end = applyMove(almost, mv('t0', '22', '10'))
+    expect(end.result?.reason).toBe('repetition')
+    expect(end.result?.winner).toBe('top') // 5 a 4 por pontos
+  })
+
+  it('d) all-in-camp (jarmo-brainking): bottom com todas as peças no campo vence por pontos (10 a 0)', () => {
+    const s = setup(PRESETS['jarmo-brainking'], {
+      b0: '12', b1: '01', b2: '02', b3: '03', b4: '04',
+      t0: null, t1: null, t2: null, t3: null, t4: null,
+    }, 'bottom')
+    const n = applyMove(s, mv('b0', '12', '00'))
+    expect(n.result).toEqual({ reason: 'all-in-camp', winner: 'bottom', points: { top: 0, bottom: 10 }, ender: 'bottom' })
+  })
+
+  it('d2) empate por pontos (brainking) → vencedor null', () => {
+    // bottom: 2 paradas (4 pts); top: 4 no tabuleiro fora do campo (4 pts)
+    const cfg = { b0: '12', b1: '01', b2: null, b3: null, b4: null, t0: '13', t1: null, t2: '02', t3: '03', t4: '04' }
+    const n = applyMove(setup(PRESETS['jarmo-brainking'], cfg, 'bottom'), mv('b0', '12', '00'))
+    expect(n.result).toEqual({ reason: 'all-in-camp', winner: null, points: { top: 4, bottom: 4 }, ender: 'bottom' })
+  })
+
+  it('e) jarmo-ludos: empate por pontos desempata por campCount', () => {
+    const cfg = { b0: '12', b1: '01', b2: null, b3: null, b4: null, t0: '13', t1: null, t2: '02', t3: '03', t4: '04' }
+    const n = applyMove(setup(PRESETS['jarmo-ludos'], cfg, 'bottom'), mv('b0', '12', '00'))
+    expect(n.result?.points).toEqual({ top: 4, bottom: 4 })
+    expect(n.result?.winner).toBe('bottom') // 2 paradas a 0
+  })
+
+  it('f) jarmo-hidden: vencedor por campCount, mesmo com menos pontos', () => {
+    // bottom: 2 paradas = 4 pts; top: 5 no tabuleiro fora do campo = 5 pts
+    const cfg = { b0: '12', b1: '04', b2: null, b3: null, b4: null, t0: '13', t1: '11', t2: '23', t3: '33', t4: '03' }
+    const n = applyMove(setup(PRESETS['jarmo-hidden'], cfg, 'bottom'), mv('b0', '12', '00'))
+    expect(n.result?.points).toEqual({ top: 5, bottom: 4 })
+    expect(n.result?.winner).toBe('bottom')
+  })
+
+  it('g) jasir-oca: all-in-camp → winner = ender; pontos = peças board do vencedor; off não conta', () => {
+    const cfg = { b0: '12', b1: '01', b2: null, b3: null, b4: null, t0: '13', t1: null, t2: '02', t3: '03', t4: '04' }
+    const n = applyMove(setup(PRESETS['jasir-oca'], cfg, 'bottom'), mv('b0', '12', '00'))
+    expect(n.result).toEqual({ reason: 'all-in-camp', winner: 'bottom', points: { top: 0, bottom: 2 }, ender: 'bottom' })
+  })
+
+  it('h) no-moves (jasir-oca): top sem lance (peça presa a ocupar a frente) → vence o bottom', () => {
+    // top: t0 em 30 bloqueado por t1 em 42 (aliada parada no campo) e 22 é para trás;
+    // t2..t4 dead (sem reposição). bottom só move b0 de 23 para 13.
+    const s = setup(PRESETS['jasir-oca'], {
+      b0: '23', b1: null, b2: null, b3: null, b4: null, t0: '30', t1: '42', t2: null, t3: null, t4: null,
+    }, 'bottom')
+    for (const id of ['t2', 't3', 't4']) s.pieces.find((p) => p.id === id)!.status = 'dead'
+    const n = applyMove(s, mv('b0', '23', '13'))
+    expect(n.result).toEqual({ reason: 'no-moves', winner: 'bottom', points: { top: 0, bottom: 1 }, stuck: 'top' })
+  })
+
+  it('i) loserMayEnd (jarmo-ludos): end-game só para quem tem menos pontos; aplicar encerra com loser-ended', () => {
+    const sBottom = setup(PRESETS['jarmo-ludos'], { b4: null }, 'bottom') // bottom 4 x top 5
+    expect(legalMoves(sBottom).at(-1)).toEqual({ kind: 'end-game' })
+    const sTop = setup(PRESETS['jarmo-ludos'], { b4: null }, 'top')
+    expect(legalMoves(sTop).some((m) => m.kind === 'end-game')).toBe(false)
+    const n = applyMove(sBottom, { kind: 'end-game' })
+    expect(n.result).toEqual({ reason: 'loser-ended', winner: 'top', points: { top: 5, bottom: 4 } })
+  })
+
+  it('j) 200 partidas aleatórias por preset: sem casa dupla, sem lado com mais de 5 peças; algumas terminam', () => {
+    let terminadas = 0
+    let violacoes = 0
+    for (const id of Object.keys(PRESETS) as PresetId[]) {
+      const r = rng(1234)
+      for (let g = 0; g < 200; g++) {
+        let s = newGame(PRESETS[id], g % 2 ? 'top' : 'bottom')
+        for (let i = 0; i < 400 && s.result === null; i++) {
+          const moves = legalMoves(s)
+          if (moves.length === 0) { violacoes++; break }
+          s = applyMove(s, moves[Math.floor(r() * moves.length)])
+          const occ = s.pieces.filter((p) => p.status === 'board').map((p) => p.at)
+          if (new Set(occ).size !== occ.length) violacoes++
+          if (s.pieces.filter((p) => p.owner === 'top').length > 5) violacoes++
+          if (s.pieces.filter((p) => p.owner === 'bottom').length > 5) violacoes++
+        }
+        if (s.result !== null) terminadas++
+      }
+    }
+    expect(violacoes).toBe(0)
+    expect(terminadas).toBeGreaterThan(0)
+  }, 120000)
 })

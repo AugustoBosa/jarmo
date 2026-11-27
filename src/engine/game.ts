@@ -29,6 +29,18 @@ export function isStuck(p: Piece): boolean {
   return p.status === 'board' && p.at !== null && rowOf(p.at) === campRow(p.owner)
 }
 
+// Peças 'board' do lado que chegaram ao campo inimigo
+export function campCount(s: GameState, side: Side): number {
+  return s.pieces.filter((p) => p.owner === side && isStuck(p)).length
+}
+
+// Pontos ao vivo: 2 por peça parada no campo, 1 por outra no tabuleiro
+export function score(s: GameState): Record<Side, number> {
+  const out: Record<Side, number> = { top: 0, bottom: 0 }
+  for (const p of s.pieces) if (p.status === 'board') out[p.owner] += isStuck(p) ? 2 : 1
+  return out
+}
+
 // Casas livres da fileira inicial de `side`
 function freeHome(s: GameState, side: Side): NodeId[] {
   return NODES.filter((n) => rowOf(n) === homeRow(side) && !pieceAt(s, n))
@@ -51,9 +63,30 @@ function reentryMoves(s: GameState): Move[] {
   return moves
 }
 
+// Vai-e-volta seguido do lado: só os lances dele, do mais recente para trás
+function backForthRun(s: GameState, side: Side): number {
+  const own = s.history.filter((h) => h.side === side).map((h) => h.move)
+  let run = 0
+  let prev: Extract<Move, { kind: 'step' }> | null = null
+  for (let i = own.length - 1; i >= 0; i--) {
+    const m = own[i]
+    if (m.kind !== 'step') break
+    if (prev && (m.pieceId !== prev.pieceId || m.from !== prev.to || m.to !== prev.from)) break
+    run++
+    prev = m
+  }
+  return run
+}
+
 export function legalMoves(s: GameState): Move[] {
   if (s.result !== null) return []
   if (s.phase !== 'move') return reentryMoves(s)
+
+  // repetição 'block': o lance que estende um vai-e-volta de N é ilegal
+  const rep = s.rules.repetition
+  const lastOwn = s.history.filter((h) => h.side === s.turn).at(-1)?.move
+  const blockNow = rep.kind === 'block' && backForthRun(s, s.turn) >= rep.moves
+
   const free: Move[] = []
   const protectedCaps: Move[] = [] // só valem se não houver nenhum lance livre
   for (const p of s.pieces) {
@@ -64,6 +97,7 @@ export function legalMoves(s: GameState): Move[] {
       (s.rules.movement === 'forward-or-side-unless-promoted' && !p.promoted)
     for (const n of neighbors(at, s.rules.jasirEdge)) {
       if (forwardOnly && forwardDelta(p.owner, at, n) < 0) continue
+      if (blockNow && lastOwn?.kind === 'step' && p.id === lastOwn.pieceId && at === lastOwn.to && n === lastOwn.from) continue
       const other = pieceAt(s, n)
       if (!other) {
         free.push({ kind: 'step', pieceId: p.id, from: at, to: n })
@@ -78,12 +112,51 @@ export function legalMoves(s: GameState): Move[] {
   }
   // Jazir: repor é o lance do turno, então conta como lance livre
   if (s.rules.reentry === 'turn-cost') free.push(...reentryMoves(s))
-  return free.length > 0 ? free : protectedCaps
+  const base = free.length > 0 ? free : protectedCaps
+  // Perdedor pode encerrar: fica no fim e não conta para a proteção
+  if (s.rules.loserMayEnd) {
+    const sc = score(s)
+    if (sc[s.turn] < sc[opponent(s.turn)]) return [...base, { kind: 'end-game' }]
+  }
+  return base
 }
 
-// Passa a vez; o novo jogador começa repondo se tiver direito
+function allInCamp(s: GameState, side: Side): boolean {
+  const mine = s.pieces.filter((p) => p.owner === side && p.status === 'board')
+  return mine.length > 0 && mine.every(isStuck)
+}
+
+// Maior valor do lado; empate = null
+function best(v: Record<Side, number>): Side | null {
+  if (v.top === v.bottom) return null
+  return v.top > v.bottom ? 'top' : 'bottom'
+}
+
+function winnerOf(s: GameState, reason: Result['reason'], extra: { ender?: Side; stuck?: Side }): Side | null {
+  const by = s.rules.winnerBy
+  if (by === 'ender' && reason === 'all-in-camp') return extra.ender ?? null
+  if (by === 'ender' && reason === 'no-moves') return extra.stuck ? opponent(extra.stuck) : null
+  const camps: Record<Side, number> = { top: campCount(s, 'top'), bottom: campCount(s, 'bottom') }
+  if (by === 'camp-count') return best(camps)
+  // 'points' e demais motivos
+  return best(score(s)) ?? (s.rules.tiebreak === 'more-in-camp' ? best(camps) : null)
+}
+
+function finish(s: GameState, reason: Result['reason'], extra: { ender?: Side; stuck?: Side } = {}): void {
+  const winner = winnerOf(s, reason, extra)
+  let points: Record<Side, number> = { top: 0, bottom: 0 }
+  if (s.rules.scoring === '2-1') points = score(s)
+  else if (s.rules.scoring === 'living-winner' && winner) {
+    points = { top: 0, bottom: 0, [winner]: s.pieces.filter((p) => p.owner === winner && p.status === 'board').length }
+  }
+  s.result = { reason, winner, points, ...extra }
+}
+
+// Passa a vez; antes, confere fim por campo e, depois, se o novo jogador não tem lance
 function endTurn(s: GameState): void {
+  if (allInCamp(s, s.turn)) return finish(s, 'all-in-camp', { ender: s.turn })
   s.turn = opponent(s.turn)
+  if (allInCamp(s, s.turn)) return finish(s, 'all-in-camp', { ender: s.turn })
   s.phase = canReenter(s, s.turn) ? 'reenter-before' : 'move'
 }
 
@@ -108,9 +181,15 @@ export function applyMove(s: GameState, m: Move): GameState {
       const outsideCamp = rowOf(m.to) !== campRow(piece.owner)
       if (s.rules.promotion === 'on-capture' || outsideCamp) piece.promoted = true
     }
-    // Quem acabou de andar pode ter ganho o direito de repor: a vez continua com ele
-    if (canReenter(next, side)) next.phase = 'reenter-after'
-    else endTurn(next)
+    const rep = s.rules.repetition
+    if (rep.kind === 'ends-game' && backForthRun(next, side) >= rep.moves && backForthRun(next, opponent(side)) >= rep.moves) {
+      finish(next, 'repetition')
+    } else if (canReenter(next, side)) {
+      // Quem acabou de andar pode ter ganho o direito de repor: a vez continua com ele
+      next.phase = 'reenter-after'
+    } else {
+      endTurn(next)
+    }
   } else if (m.kind === 'reenter') {
     const piece = next.pieces.find((p) => p.id === m.pieceId)!
     piece.status = 'board'
@@ -127,10 +206,14 @@ export function applyMove(s: GameState, m: Move): GameState {
     } else {
       endTurn(next)
     }
+  } else if (m.kind === 'end-game') {
+    finish(next, 'loser-ended')
   } else {
     // skip-reentry
     if (s.phase === 'reenter-after') endTurn(next)
     else next.phase = 'move'
   }
+  // Quem vai jogar (mesmo sem trocar a vez, ao sair da reposição) precisa ter lance
+  if (next.result === null && legalMoves(next).length === 0) finish(next, 'no-moves', { stuck: next.turn })
   return next
 }
