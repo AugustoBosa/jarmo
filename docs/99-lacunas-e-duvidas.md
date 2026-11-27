@@ -13,6 +13,10 @@ O que **não** foi confirmado. Resolver antes (ou durante) a implementação.
 | 9 | Repetição padrão: **bloqueia na 3ª vez seguida** (não repetir o mesmo vai-e-volta mais de 2x). Os outros estilos (4 turnos, encerra jogo) continuam como flags de presets específicos | padrão |
 | 10 | "Não se captura na 1ª fileira" (Jasir OCA): **fileira inicial própria** da peça é protegida (salvo se o oponente não tem outro lance legal); campo inimigo continua capturável. Texto em [05](05-jasir-jazir.md#regra-em-análise-primeira-fileira) | Jasir OCA |
 | 15 | Série: **alterna sempre** quem começa (no 1º jogo, sorteio) | todos |
+| 11 | Jazir: peças "vivas" fora do tabuleiro **não contam para nada** (nem fim, nem pontos) — 2026-11-27 | Jazir |
+| 12 | Jogador **sem lance legal**: a partida **termina** (`no-moves`) e conta pontos; vence o oponente quando o preset decide por "quem fechou". Cada ocorrência é registrada (`console.warn('[jarmo] no-moves', estado)`) para entender quando acontece — 2026-11-27 | todos |
+| 13 | Jazir: diagonais que **avançam** fileira são válidas; proibido só diminuir a fileira do ponto de vista do dono — 2026-11-27 | Jazir |
+| — | Repetição por peça: conta os lances seguidos do jogador que são vai-e-volta da mesma peça na mesma aresta. BK/padrão: bloqueia o 5º (4 lances = 2 idas e voltas); OCA "4 turnos" = 8 lances; BEAD = 1 (não volta logo); LUDOS encerra quando os dois chegam a 4 | presets |
 | — | Girar tabuleiro: **opção no painel, padrão desligada** | UI |
 | — | Hospedagem: **GitHub Pages** (não publicar sem pedir) | deploy |
 | — | Tema: **estepe mongol, épico** ([08](08-design-visual.md)) | UI |
@@ -33,8 +37,8 @@ O que **não** foi confirmado. Resolver antes (ou durante) a implementação.
 8. **Pontuação do OCA:** ver redação em [04](04-variacoes.md); o "fecha ganha 2 por peça, oponente 2/1".
 9. **Repetição:** conflito entre fontes (4 turnos x "mais de 2 vezes"). Três variantes nos presets.
 10. **Jasir OCA, "não se captura na 1ª fileira":** é a **fileira inicial própria** da peça? Interpretação adotada: sim. Verificar no PDF.
-11. **Jasir OCA, "vivos" fora do tabuleiro** contam como "vivos" para pontuar e para a condição de fim? O texto diz "todos os vivos chegam à última fileira"; peças fora do tabuleiro **nunca** chegam, então provavelmente precisam ser reintroduzidas antes. Decidir.
-12. **Jasir: peça sem lances legais** e **jogador sem lances** (a regra "só se não houver outro lance" cobre a proteção, mas não o caso geral de bloqueio total).
+11. ~~Decidido (tabela acima).~~ **Jasir OCA, "vivos" fora do tabuleiro** contam como "vivos" para pontuar e para a condição de fim? O texto diz "todos os vivos chegam à última fileira"; peças fora do tabuleiro **nunca** chegam, então provavelmente precisam ser reintroduzidas antes. Decidir.
+12. ~~Decidido (tabela acima).~~ **Jasir: peça sem lances legais** e **jogador sem lances** (a regra "só se não houver outro lance" cobre a proteção, mas não o caso geral de bloqueio total).
 13. **Jasir "frente/lado":** a regra "não vai a fileira anterior" permite lateral na mesma fileira e avançar; confirmar que **diagonais que sobem fileira** são válidas (linhas longas atravessam fileiras).
 14. **BEAD e HH divergem** sobre quando uma peça "marcada" captura várias vezes (BEAD: marcada uma vez, captura várias; HH: o mesmo).
 15. **Quem começa** nas séries: alternar? Proposta: o que perdeu a partida anterior começa a seguinte (a definir).
