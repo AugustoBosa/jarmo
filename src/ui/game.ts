@@ -105,13 +105,11 @@ export function gameView(): View {
         ? tr('Mova uma peça ou reponha uma peça fora (gasta a vez).', 'Move a piece or re-enter one (costs the turn).')
         : selected ? tr('Toque um destino marcado.', 'Tap a marked destination.') : tr('Toque uma peça sua.', 'Tap one of your pieces.')
     el.innerHTML = `
-      <div class="name"><i></i>${m.config.names[p]}</div>
+      <div class="head"><div class="name"><i></i>${m.config.names[p]}</div>${m.clock ? `<div class="clock" data-clock="${side}">--:--</div>` : ''}</div>
       <p class="meta">${sideLabel(side)}${first ? ' · ' + tr('começou', 'started') : ''}${active ? ` · <b>${tr('sua vez', 'your turn')}</b>` : ''}</p>
-      ${m.clock ? `<div class="clock" data-clock="${side}">--:--</div>` : ''}
       <div class="orn"></div>
       <p class="stats"><span>${tr('no campo inimigo: {n}', 'in enemy camp: {n}', { n: campCount(s, side) })}</span><span>${tr('pontos: {n}', 'points: {n}', { n: score(s)[side] })}</span></p>
-      <div class="off" aria-label="${tr('{n} fora, {d} mortas', '{n} off, {d} dead', { n: off, d: dead })}">${'<i></i>'.repeat(off)}${'<i class="dead"></i>'.repeat(dead)}</div>
-      <p class="meta">${off ? tr('{n} fora do tabuleiro', '{n} off the board', { n: off }) : ''}${dead ? ' · ' + tr('{n} fora do jogo', '{n} out of the game', { n: dead }) : ''}</p>
+      <div class="off">${'<i></i>'.repeat(off)}${'<i class="dead"></i>'.repeat(dead)}<span>${off ? tr('{n} fora do tabuleiro', '{n} off the board', { n: off }) : ''}${dead ? (off ? ' · ' : '') + tr('{n} fora do jogo', '{n} out of the game', { n: dead }) : ''}</span></div>
       <p class="hint">${hint}</p>
       <div class="actions"></div>`
     if (!active) return
