@@ -204,12 +204,14 @@ export function gameView(): View {
     } else for (const x of moves) if (x.kind === 'reenter') targets.push({ to: x.to, kind: 'reenter' })
     const lastMove = [...s.history].reverse().find((h) => h.move.kind === 'step')?.move
     const movable = [...new Set(moves.flatMap((x) => (x.kind === 'step' ? [x.pieceId] : [])))]
+    const flip = settings.rotate && s.turn === 'top' && !s.result
+    main.classList.toggle('flipped', flip)
     board.update(s, {
       selected,
       from: s.pieces.find((p) => p.id === selected)?.at ?? null,
       targets,
       last: lastMove && lastMove.kind === 'step' ? [lastMove.from, lastMove.to] : [],
-      flip: settings.rotate && s.turn === 'top' && !s.result,
+      flip,
       movable,
     })
     panel('top', s)
