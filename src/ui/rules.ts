@@ -1,0 +1,59 @@
+import { tr } from '../i18n'
+import { newGame } from '../engine/game'
+import { PRESETS } from '../engine/rules'
+import { createBoard } from './board'
+import type { View } from '../main'
+
+export function rulesView(): View {
+  const main = document.createElement('main')
+  main.className = 'page read'
+  main.innerHTML = `
+    <article>
+      <h1>${tr('Regras', 'Rules')}</h1>
+      <p class="lead">${tr('Duas pessoas, cinco arqueiros cada. Ganha quem levar mais peças ao acampamento inimigo.', 'Two players, five archers each. Bring more pieces into the enemy camp.')}</p>
+
+      <h2>Jarmo</h2>
+      <ol>
+        <li>${tr('O tabuleiro tem 25 casas ligadas por linhas. Cada jogador começa com 5 peças na sua fileira inicial, a mais perto de si.', 'The board has 25 points joined by lines. Each player starts with 5 pieces on their home row.')}</li>
+        <li>${tr('Na sua vez, mova uma peça para uma casa ligada por linha, em qualquer direção. Não pode entrar numa casa com peça sua.', 'On your turn, move a piece along a line to a connected point, in any direction. You cannot enter your own piece’s point.')}</li>
+        <li>${tr('Entrar na casa de uma peça inimiga a captura (capturar é opcional). A peça que capturou é virada: fica promovida.', 'Entering an enemy piece’s point captures it (optional). The capturing piece is flipped: it is promoted.')}</li>
+        <li>${tr('A fileira inicial do adversário é o campo inimigo. Peça que chega lá fica parada até o fim, e ainda pode ser capturada.', 'The opponent’s home row is the enemy camp. A piece that arrives stays there for the rest of the game and can still be captured.')}</li>
+        <li>${tr('Reposição: se uma peça promovida sua está no campo inimigo e você tem peça capturada, no fim do seu turno você pode repor uma numa casa livre da sua fileira inicial. A promovida volta a ser comum. Você também pode não repor e guardar o direito para outro turno.', 'Re-entry: if a promoted piece of yours sits in the enemy camp and you have a captured piece, at the end of your turn you may put one back on a free point of your home row. The promoted piece turns back. You may also skip and keep the right.')}</li>
+        <li>${tr('Repetição: a mesma peça não pode ficar indo e voltando entre duas casas; o 5º lance de vai-e-volta seguido é bloqueado.', 'Repetition: a piece cannot keep going back and forth between two points; the 5th move in a row is blocked.')}</li>
+        <li>${tr('A partida acaba quando um jogador tem todas as peças que restam no campo inimigo. Também acaba se alguém fica sem lance, desiste ou fica sem tempo.', 'The game ends when a player has all remaining pieces in the enemy camp, or someone has no move, resigns or runs out of time.')}</li>
+        <li>${tr('Pontos: 2 por peça no campo inimigo e 1 por peça ainda no tabuleiro. Mais pontos vence; pontos iguais, empate.', 'Points: 2 per piece in the enemy camp, 1 per piece still on the board. More points wins; equal points draw.')}</li>
+      </ol>
+
+      <h2>Jazir</h2>
+      <p>${tr('A variante em que ninguém recua. Muda o seguinte:', 'The variant where nobody retreats. What changes:')}</p>
+      <ul>
+        <li>${tr('As peças só andam para frente ou para o lado, nunca de volta.', 'Pieces only move forward or sideways, never back.')}</li>
+        <li>${tr('Uma ligação a mais, tracejada, une as duas casas do meio da fileira central.', 'One extra dashed link joins the two middle points of the centre row.')}</li>
+        <li>${tr('Peça comum capturada sai do jogo. Peça promovida capturada volta a ser comum e fica fora do tabuleiro, ainda viva.', 'A captured common piece leaves the game. A captured promoted piece turns back and waits off the board, still alive.')}</li>
+        <li>${tr('Repor uma peça viva na sua fileira inicial é o lance do turno.', 'Putting a living piece back on your home row is your move for the turn.')}</li>
+        <li>${tr('Peças na própria fileira inicial não podem ser capturadas, a menos que o adversário não tenha outro lance.', 'Pieces on their own home row cannot be captured unless the opponent has no other move.')}</li>
+        <li>${tr('Vence quem levar todas as peças do tabuleiro ao campo inimigo, ou quando todas as peças do outro saírem do jogo. O vencedor marca 1 ponto por peça no tabuleiro; o outro, nenhum.', 'You win by bringing all your board pieces to the enemy camp, or when all of the opponent’s pieces are out. The winner scores 1 per piece on the board; the loser none.')}</li>
+      </ul>
+
+      <h2>${tr('Série de partidas', 'Series')}</h2>
+      <p>${tr('O tabuleiro não é simétrico, então a série troca os lados e quem começa: em 4 partidas, cada jogador joga de Cima e de Baixo, começando e sendo o segundo. Vitória vale 1, empate ½; empate no placar desempata pelos pontos somados das partidas.', 'The board is not symmetric, so the series swaps sides and starter: in 4 games each player plays Top and Bottom, first and second. Win = 1, draw = ½; ties break on summed game points.')}</p>
+
+      <h2>${tr('História', 'History')}</h2>
+      <h3>${tr('A lenda', 'The legend')}</h3>
+      <p>${tr('Conta-se que Batu Khan, neto de Gengis Khan e líder da Horda Dourada, jogava Jarmo antes das batalhas, e que o jogo chegou à Europa com o Império Mongol no século XIII, seguindo depois entre poloneses e tártaros. "Jasir" quer dizer arqueiro em tártaro.', 'Legend says Batu Khan, grandson of Genghis Khan and leader of the Golden Horde, played Jarmo before battles, and that the game reached Europe with the Mongol Empire in the 13th century, living on among Poles and Tatars. “Jasir” means archer in Tatar.')}</p>
+      <h3>${tr('O que se sabe', 'What we know')}</h3>
+      <p>${tr('Não há registro histórico que confirme a lenda. O registro impresso mais antigo citado é um livro polonês de 1972; uma fonte sugere que o autor Zdzisław Nowak pode ter criado o jogo. Depois vieram traduções e edições comerciais.', 'No historical record confirms the legend. The earliest printed reference cited is a 1972 Polish book; one source suggests the author Zdzisław Nowak may have created the game. Translations and commercial editions followed.')}</p>
+    </article>
+    <aside>
+      <figure class="chest"><div data-fig="jarmo"></div><figcaption>${tr('Posição inicial: Cima em vermelho, Baixo em amarelo.', 'Start: Top in red, Bottom in yellow.')}</figcaption></figure>
+      <figure class="chest"><div data-fig="jazir"></div><figcaption>${tr('No Jazir, a ligação tracejada no meio do tabuleiro.', 'In Jazir, the dashed link in the middle of the board.')}</figcaption></figure>
+      <p class="note">${tr('Regra padrão do Jarmo: BrainKing / Instituto Ludosofia. Jazir: ocastudios.', 'Default Jarmo rules: BrainKing / Ludosofia Institute. Jazir: ocastudios.')}</p>
+    </aside>`
+  const empty = { selected: null, from: null, targets: [], last: [], flip: false, movable: [] }
+  for (const [key, preset] of [['jarmo', 'jarmo-brainking'], ['jazir', 'jasir-oca']] as const) {
+    const b = createBoard(PRESETS[preset].jasirEdge)
+    b.update(newGame(PRESETS[preset], 'bottom'), empty)
+    main.querySelector(`[data-fig="${key}"]`)!.append(b.svg)
+  }
+  return { main }
+}

@@ -11,3 +11,10 @@ docs/img/jasir-board.png
 docs/img/states.png
 docs/img/ludosofia-pagina.png
 docs/data/ludosofia-raw.json
+
+# impeccable: artefatos locais
+.impeccable/mocks/
+.impeccable/review/
+.impeccable/questions/
+.impeccable/decision-payload.json
+.playwright-cli/

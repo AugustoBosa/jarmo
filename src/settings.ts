@@ -1,0 +1,39 @@
+// Preferências do aparelho (localStorage). Sem storage, vale o padrão até recarregar.
+import type { ClockConfig } from './clock'
+
+export interface Settings {
+  theme: 'system' | 'light' | 'dark'
+  motion: boolean // animações
+  showTargets: boolean // mostrar destinos legais
+  rotate: boolean // girar o tabuleiro para quem está na vez
+  lastClock: ClockConfig | null
+}
+
+const KEY = 'jarmo.settings'
+const DEFAULTS: Settings = { theme: 'system', motion: true, showTargets: true, rotate: false, lastClock: null }
+
+export function loadSettings(): Settings {
+  try {
+    return { ...DEFAULTS, ...JSON.parse(localStorage.getItem(KEY) ?? '{}') }
+  } catch {
+    return { ...DEFAULTS }
+  }
+}
+
+export function saveSettings(s: Settings): void {
+  try {
+    localStorage.setItem(KEY, JSON.stringify(s))
+  } catch {
+    /* sem storage: só nesta visita */
+  }
+  applySettings(s)
+}
+
+export function applySettings(s: Settings): void {
+  const root = document.documentElement
+  if (s.theme === 'system') delete root.dataset.theme
+  else root.dataset.theme = s.theme
+  // ligado = segue o sistema (prefers-reduced-motion); desligado = sem animação
+  if (s.motion) delete root.dataset.motion
+  else root.dataset.motion = 'off'
+}
