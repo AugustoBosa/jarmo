@@ -29,7 +29,7 @@ Ordem definida pelo usuário (2026-11-27): **1. motor e funcionalidade** (visual
 
 ## Fase 2 — Visual (só após a fase 1 confirmada)
 
-Tema estepe mongol épico ([08](08-design-visual.md)); home completa (guia, história, versões); responsivo e teclado; **expansão de idiomas** após validação do PT-BR ([12](12-regras-do-projeto.md)); deploy em GitHub Pages **só se o usuário pedir**. Termina quando o usuário aprova o visual.
+Tema estepe mongol épico ([08](08-design-visual.md)); home completa (guia, história, versões); responsivo e teclado; **expansão de idiomas** após validação do PT-BR ([12](12-regras-do-projeto.md)); deploy em GitHub Pages (pedido pelo usuário em 2026-11-28; cada push na `main` publica). Termina quando o usuário aprova o visual.
 
 **Estado (2026-11-28):** em andamento e publicada; layout largo sem rolagem no desktop, celular compacto, arrastar e soltar, sons. Ver [14](14-estado-fase2.md).
 

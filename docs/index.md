@@ -1,6 +1,6 @@
 # Wiki do projeto Jarmo / Jazir
 
-Projeto: site estático (Vite + TypeScript) com o jogo de tabuleiro **Jarmo** e a variante **Jazir (Jasir)** em 2D, vista de cima, para 2 humanos no mesmo PC (ou 1 pessoa controlando os dois lados). Bots ficam para a fase 2.
+Projeto: site estático (Vite + TypeScript) com o jogo de tabuleiro **Jarmo** e a variante **Jazir (Jasir)** em 2D, vista de cima, para 2 humanos no mesmo PC (ou 1 pessoa controlando os dois lados). Bots ficam para a fase 3, depois do visual (fase 2).
 
 > Pesquisa feita em 2026-11-27. Fases 1 e 2 implementadas depois; o estado atual está em [14](14-estado-fase2.md).
 
