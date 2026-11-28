@@ -17,6 +17,7 @@ export function rulesView(): View {
         <button role="tab" data-tab="jazir" aria-selected="false">Jazir</button>
         <button role="tab" data-tab="serie" aria-selected="false">${tr('Série e notação', 'Series and notation')}</button>
         <button role="tab" data-tab="historia" aria-selected="false">${tr('História', 'History')}</button>
+        <button role="tab" data-tab="origem" aria-selected="false">${tr('Nome e origem', 'Name and origin')}</button>
       </div>
       <section role="tabpanel" data-panel="jarmo">
       <ol>
@@ -55,9 +56,17 @@ export function rulesView(): View {
 
       <section role="tabpanel" data-panel="historia" hidden>
       <h3>${tr('A lenda', 'The legend')}</h3>
-      <p>${tr('Conta-se que Batu Khan, neto de Gengis Khan e líder da Horda Dourada, jogava Jarmo antes das batalhas, e que o jogo chegou à Europa com o Império Mongol no século XIII, seguindo depois entre poloneses e tártaros. "Jasir" quer dizer arqueiro em tártaro.', 'Legend says Batu Khan, grandson of Genghis Khan and leader of the Golden Horde, played Jarmo before battles, and that the game reached Europe with the Mongol Empire in the 13th century, living on among Poles and Tatars. “Jasir” means archer in Tatar.')}</p>
-      <h3>${tr('O que se sabe', 'What we know')}</h3>
-      <p>${tr('Não há registro histórico que confirme a lenda. O registro impresso mais antigo citado é um livro polonês de 1972; uma fonte sugere que o autor Zdzisław Nowak pode ter criado o jogo. Depois vieram traduções e edições comerciais.', 'No historical record confirms the legend. The earliest printed reference cited is a 1972 Polish book; one source suggests the author Zdzisław Nowak may have created the game. Translations and commercial editions followed.')}</p>
+      <p>${tr('Conta-se que o jogo nasceu entre os povos da estepe, perto do deserto de Gobi, e que Batu Khan, neto de Gengis Khan e fundador da Horda Dourada, o jogava sentado antes das batalhas para clarear a mente. Seus exércitos o teriam levado para a Europa no século XIII, e ele teria ficado entre poloneses e tártaros. Daí a frase que acompanha o jogo: "pelo menos 800 anos".', 'The story goes that the game was born among the steppe peoples near the Gobi desert, and that Batu Khan, grandson of Genghis Khan and founder of the Golden Horde, played it seated before battles to clear his mind. His armies supposedly carried it into Europe in the 13th century, where it stayed among Poles and Tatars. Hence the line that comes with the game: “at least 800 years old”.')}</p>
+      <h3>${tr('O fundo histórico', 'The history behind it')}</h3>
+      <p>${tr('A invasão foi real. Em 1241 os exércitos mongóis entraram na Polônia e na Hungria; em 9 de abril venceram em Legnica, na Silésia. Batu comandava a frente da Hungria; a da Polônia estava com Baidar e Kadan. No fim daquele ano morreu o grande khan Ögedei, e os mongóis voltaram para o leste.', 'The invasion was real. In 1241 Mongol armies entered Poland and Hungary; on 9 April they won at Legnica, in Silesia. Batu led the Hungarian front; the Polish one was under Baidar and Kadan. Late that year the Great Khan Ögedei died and the Mongols turned back east.')}</p>
+      <p>${tr('Os tártaros ficaram na história da Polônia de outro jeito. A partir de 1397, o grão-duque Vytautas assentou na Lituânia famílias tártaras da Horda Dourada, que recebiam terras em troca de serviço militar. Esses tártaros lipka formaram cavalaria leve em quase todas as guerras da Polônia-Lituânia, e seus descendentes vivem até hoje na Polônia, na Lituânia e na Bielorrússia.', 'Tatars stayed in Polish history another way. From 1397 Grand Duke Vytautas settled Golden Horde Tatar families in Lithuania, granting land in return for military service. These Lipka Tatars rode as light cavalry in nearly every war of Poland-Lithuania, and their descendants still live in Poland, Lithuania and Belarus.')}</p>
+      </section>
+
+      <section role="tabpanel" data-panel="origem" hidden>
+      <h3>${tr('O nome', 'The name')}</h3>
+      <p>${tr('As fontes do jogo dizem que "jasir" quer dizer arqueiro em tártaro, por isso as peças são arqueiros. Em polonês, porém, "jasyr" é outra coisa: os cativos levados nas incursões tártaras e cossacas, palavra que veio do russo e, antes, do árabe "asīr", prisioneiro. Coincidência ou não, cabe bem num jogo em que peças capturadas podem voltar ao campo.', 'Game sources say “jasir” means archer in Tatar, which is why the pieces are archers. In Polish, though, “jasyr” is something else: the captives taken in Tatar and Cossack raids, a word that came through Russian from Arabic “asīr”, prisoner. Coincidence or not, it suits a game where captured pieces can come back.')}</p>
+      <h3>${tr('O que se sabe do jogo', 'What we know about the game')}</h3>
+      <p>${tr('Nenhum documento antigo, nem fonte tártara, cita o Jarmo antes do século XX. O registro impresso mais antigo citado é um livro polonês de 1972, e uma fonte sugere que o autor, Zdzisław Nowak, pode ter criado o jogo e a lenda. Isso também vem de uma fonte só. Depois vieram traduções, edições comerciais e versões online, cada uma com pequenas diferenças de regra, que este site reúne.', 'No old document or Tatar source mentions Jarmo before the 20th century. The earliest printed reference cited is a 1972 Polish book, and one source suggests its author, Zdzisław Nowak, may have created both game and legend. That too rests on a single source. Translations, commercial editions and online versions followed, each with small rule differences, which this site brings together.')}</p>
       </section>
     </article>
     <aside>
