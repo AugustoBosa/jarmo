@@ -12,7 +12,13 @@ export function rulesView(): View {
       <h1>${tr('Regras', 'Rules')}</h1>
       <p class="lead">${tr('Duas pessoas, cinco arqueiros cada. Ganha quem levar mais peças ao acampamento inimigo.', 'Two players, five archers each. Bring more pieces into the enemy camp.')}</p>
 
-      <h2>Jarmo</h2>
+      <div class="tabs" role="tablist">
+        <button role="tab" data-tab="jarmo" aria-selected="true">Jarmo</button>
+        <button role="tab" data-tab="jazir" aria-selected="false">Jazir</button>
+        <button role="tab" data-tab="serie" aria-selected="false">${tr('Série e notação', 'Series and notation')}</button>
+        <button role="tab" data-tab="historia" aria-selected="false">${tr('História', 'History')}</button>
+      </div>
+      <section role="tabpanel" data-panel="jarmo">
       <ol>
         <li>${tr('O tabuleiro tem 25 casas ligadas por linhas. Cada jogador começa com 5 peças na sua fileira inicial, a mais perto de si.', 'The board has 25 points joined by lines. Each player starts with 5 pieces on their home row.')}</li>
         <li>${tr('Na sua vez, mova uma peça para uma casa ligada por linha, em qualquer direção. Não pode entrar numa casa com peça sua.', 'On your turn, move a piece along a line to a connected point, in any direction. You cannot enter your own piece’s point.')}</li>
@@ -23,8 +29,9 @@ export function rulesView(): View {
         <li>${tr('A partida acaba quando um jogador tem todas as peças que restam no campo inimigo. Também acaba se alguém fica sem lance, desiste ou fica sem tempo.', 'The game ends when a player has all remaining pieces in the enemy camp, or someone has no move, resigns or runs out of time.')}</li>
         <li>${tr('Pontos: 2 por peça no campo inimigo e 1 por peça ainda no tabuleiro. Mais pontos vence; pontos iguais, empate.', 'Points: 2 per piece in the enemy camp, 1 per piece still on the board. More points wins; equal points draw.')}</li>
       </ol>
+      </section>
 
-      <h2>Jazir</h2>
+      <section role="tabpanel" data-panel="jazir" hidden>
       <p>${tr('A variante em que ninguém recua. Muda o seguinte:', 'The variant where nobody retreats. What changes:')}</p>
       <ul>
         <li>${tr('As peças só andam para frente ou para o lado, nunca de volta.', 'Pieces only move forward or sideways, never back.')}</li>
@@ -34,7 +41,9 @@ export function rulesView(): View {
         <li>${tr('Peças na própria fileira inicial não podem ser capturadas, a menos que o adversário não tenha outro lance.', 'Pieces on their own home row cannot be captured unless the opponent has no other move.')}</li>
         <li>${tr('Vence quem levar todas as peças do tabuleiro ao campo inimigo, ou quando todas as peças do outro saírem do jogo. O vencedor marca 1 ponto por peça no tabuleiro; o outro, nenhum.', 'You win by bringing all your board pieces to the enemy camp, or when all of the opponent’s pieces are out. The winner scores 1 per piece on the board; the loser none.')}</li>
       </ul>
+      </section>
 
+      <section role="tabpanel" data-panel="serie" hidden>
       <h2>${tr('Notação e marcas', 'Notation and marks')}</h2>
       <p>${tr('As casas têm nome como no xadrez: colunas a–e da esquerda para a direita e fileiras 1–5 de baixo para cima. Um lance se escreve b1-a3; uma captura, b1xa3; uma reposição, @c1; não repor, —.', 'Points are named like chess: files a–e left to right, ranks 1–5 bottom to top. A move is b1-a3; a capture b1xa3; a re-entry @c1; skipping it —.')}</p>
       <p>${tr('No tabuleiro: ponto verde = destino possível; anel tracejado = captura possível; anel cheio na fileira inicial = casa para repor; aro verde = casas do último lance. Peça com anéis gravados = promovida.', 'On the board: green dot = possible move; dashed ring = possible capture; solid ring on the home row = re-entry point; green rim = last move. A piece with engraved rings is promoted.')}</p>
@@ -42,15 +51,18 @@ export function rulesView(): View {
       <h2>${tr('Série de partidas', 'Series')}</h2>
       <p>${tr('O tabuleiro não é simétrico, então a série troca os lados e quem começa: em 4 partidas, cada jogador joga de Cima e de Baixo, começando e sendo o segundo. Vitória vale 1, empate ½; empate no placar desempata pelos pontos somados das partidas.', 'The board is not symmetric, so the series swaps sides and starter: in 4 games each player plays Top and Bottom, first and second. Win = 1, draw = ½; ties break on summed game points.')}</p>
 
-      <h2>${tr('História', 'History')}</h2>
+      </section>
+
+      <section role="tabpanel" data-panel="historia" hidden>
       <h3>${tr('A lenda', 'The legend')}</h3>
       <p>${tr('Conta-se que Batu Khan, neto de Gengis Khan e líder da Horda Dourada, jogava Jarmo antes das batalhas, e que o jogo chegou à Europa com o Império Mongol no século XIII, seguindo depois entre poloneses e tártaros. "Jasir" quer dizer arqueiro em tártaro.', 'Legend says Batu Khan, grandson of Genghis Khan and leader of the Golden Horde, played Jarmo before battles, and that the game reached Europe with the Mongol Empire in the 13th century, living on among Poles and Tatars. “Jasir” means archer in Tatar.')}</p>
       <h3>${tr('O que se sabe', 'What we know')}</h3>
       <p>${tr('Não há registro histórico que confirme a lenda. O registro impresso mais antigo citado é um livro polonês de 1972; uma fonte sugere que o autor Zdzisław Nowak pode ter criado o jogo. Depois vieram traduções e edições comerciais.', 'No historical record confirms the legend. The earliest printed reference cited is a 1972 Polish book; one source suggests the author Zdzisław Nowak may have created the game. Translations and commercial editions followed.')}</p>
+      </section>
     </article>
     <aside>
       <figure class="chest"><div data-fig="jarmo"></div><figcaption>${tr('Posição inicial: Cima em vermelho, Baixo em amarelo.', 'Start: Top in red, Bottom in yellow.')}</figcaption></figure>
-      <figure class="chest"><div data-fig="jazir"></div><figcaption>${tr('No Jazir, a ligação tracejada no meio do tabuleiro.', 'In Jazir, the dashed link in the middle of the board.')}</figcaption></figure>
+      <figure class="chest" hidden><div data-fig="jazir"></div><figcaption>${tr('No Jazir, a ligação tracejada no meio do tabuleiro.', 'In Jazir, the dashed link in the middle of the board.')}</figcaption></figure>
       <p class="note">${tr('Regra padrão do Jarmo: BrainKing / Instituto Ludosofia. Jazir: ocastudios.', 'Default Jarmo rules: BrainKing / Ludosofia Institute. Jazir: ocastudios.')}</p>
     </aside>`
   const empty = { selected: null, from: null, targets: [], last: [], flip: false, movable: [] }
@@ -59,5 +71,20 @@ export function rulesView(): View {
     b.update(newGame(PRESETS[preset], 'bottom'), empty)
     main.querySelector(`[data-fig="${key}"]`)!.append(b.svg)
   }
+  // abas: cada parte cabe na tela; o tabuleiro ao lado acompanha (Jazir mostra a ligação tracejada)
+  const tabs = [...main.querySelectorAll<HTMLButtonElement>('[role="tab"]')]
+  function show(id: string) {
+    for (const t of tabs) t.setAttribute('aria-selected', String(t.dataset.tab === id))
+    for (const p of main.querySelectorAll<HTMLElement>('[role="tabpanel"]')) p.hidden = p.dataset.panel !== id
+    main.querySelector<HTMLElement>('[data-fig="jarmo"]')!.parentElement!.hidden = id === 'jazir'
+    main.querySelector<HTMLElement>('[data-fig="jazir"]')!.parentElement!.hidden = id !== 'jazir'
+  }
+  for (const t of tabs) t.addEventListener('click', () => show(t.dataset.tab!))
+  main.addEventListener('keydown', (e) => {
+    const i = tabs.indexOf(document.activeElement as HTMLButtonElement)
+    if (i < 0 || (e.key !== 'ArrowRight' && e.key !== 'ArrowLeft')) return
+    const next = tabs[(i + (e.key === 'ArrowRight' ? 1 : tabs.length - 1)) % tabs.length]
+    next.focus(); show(next.dataset.tab!)
+  })
   return { main }
 }

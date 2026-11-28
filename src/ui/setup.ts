@@ -32,7 +32,7 @@ export function setupView(): View {
         <small>${tr('Com 4 ou 8, cada jogador joga dos dois lados, começando e sendo o segundo. Vitória vale 1, empate ½; empate no placar desempata pelos pontos das partidas.', 'With 4 or 8, each player plays both sides, first and second. Win = 1, draw = ½; ties break on game points.')}</small></div>
       <div class="field"><span>${tr('Quem começa a 1ª partida', 'Who starts game 1')}</span>
         ${seg('starter', [['random', tr('Sorteio', 'Random')], ['A', tr('Jogador A', 'Player A')], ['B', tr('Jogador B', 'Player B')]], 'random')}</div>
-      <div class="field"><span>${tr('Relógio', 'Clock')}</span>
+      <div class="field wide"><span>${tr('Relógio', 'Clock')}</span>
         ${seg('clock', [['none', tr('Sem relógio', 'No clock')], ...CLOCK_PRESETS.map((c): [string, string] => [`${c.minutes}+${c.increment}`, `${c.minutes}+${c.increment}`]), ['custom', tr('Personalizado', 'Custom')]], lastKey)}
         <div class="custom-clock" hidden>
           <label>${tr('Minutos', 'Minutes')} <input type="number" name="cmin" min="1" max="180" value="${last?.minutes ?? 10}"></label>

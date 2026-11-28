@@ -66,7 +66,7 @@ html { scrollbar-color: var(--lattice) transparent }
 .seg label { min-height: 46px; display: inline-flex; align-items: center; padding: 0 16px; border-radius: 10px; border: 2px solid var(--ink-3); cursor: pointer; font-weight: 700; color: var(--ink-2); transition: background .2s, color .2s, border-color .2s }
 .seg input:checked + label { background: var(--khadag); border-color: var(--khadag); color: #fff }
 .seg input:focus-visible + label { outline: 3px solid var(--hl); outline-offset: 2px }
-.field { display: grid; gap: 10px }
+.field { display: grid; gap: 10px; align-content: start }
 .field > span { font: 400 22px/1.1 var(--display) }
 .field small { color: var(--ink-2) }
 input[type='text'], input[type='number'] { min-height: 46px; border-radius: 10px; border: 2px solid var(--ink-3); background: var(--felt-2); padding: 0 12px; width: 100% }
@@ -83,11 +83,14 @@ input[type='number'] { width: 7ch }
 h1 { font: 400 clamp(44px, 7vw, 96px)/0.95 var(--display); letter-spacing: .02em; text-wrap: balance }
 h2 { font: 400 clamp(26px, 2.6vw, 34px)/1.1 var(--display); text-wrap: balance }
 h3 { font: 400 24px/1.15 var(--display) }
+.page:not(.home) h1 { font-size: clamp(36px, 4.2vw, 60px) }
 .lead { font-size: clamp(18px, 1.6vw, 22px); color: var(--ink-2); max-width: 60ch }
 .soon { justify-self: start; font-size: 14px; font-weight: 700; padding: 2px 8px; border-radius: 999px; background: color-mix(in srgb, var(--ink-3) 25%, transparent); color: var(--ink-2) }
 
 /* HOME */
-.home { display: grid; grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr); gap: clamp(20px, 4vw, 64px); align-items: center; min-height: calc(100vh - 76px) }
+.home { display: grid; grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr); gap: clamp(20px, 4vw, 64px); align-items: center }
+.home .stage svg { max-height: calc(100vh - 170px) }
+.home h1 { font-size: clamp(44px, 6vw, 84px) }
 .home .intro { display: grid; gap: 22px; align-content: center }
 .home .doors { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin-top: 8px; max-width: 640px }
 .door { display: grid; gap: 4px; padding: 18px 20px; border-radius: 12px; text-decoration: none; background: var(--felt-2); box-shadow: var(--chest-shadow); transition: transform .2s, box-shadow .2s }
@@ -102,8 +105,9 @@ h3 { font: 400 24px/1.15 var(--display) }
 .home .stage svg { width: min(100%, 78vh); height: auto }
 
 /* PREPARAÇÃO */
-.setup { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: clamp(20px, 4vw, 56px); align-items: start }
-.setup form { display: grid; gap: 26px }
+.setup { display: grid; grid-template-columns: minmax(0, 2fr) minmax(300px, 1fr); gap: clamp(20px, 3vw, 48px); align-items: start }
+.setup form { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 22px 36px; align-content: start }
+.setup form > h1, .setup form > .wide { grid-column: 1 / -1 }
 .setup .names { display: grid; grid-template-columns: 1fr 1fr; gap: 12px }
 .setup .names label { display: grid; gap: 6px; font-weight: 700 }
 .setup aside { position: sticky; top: 20px; display: grid; gap: 16px }
@@ -163,7 +167,8 @@ h3 { font: 400 24px/1.15 var(--display) }
 .plate { fill: var(--mdf) } .plate-edge { fill: none; stroke: var(--mdf-edge); stroke-width: 10 }
 .frame { fill: none; stroke: var(--burn); stroke-width: 2.5 }
 .orn-svg { fill: none; stroke: var(--burn); stroke-width: 1.6 }
-.coord { fill: var(--burn); font: 800 17px var(--ui); text-anchor: middle; dominant-baseline: middle; opacity: .75 }
+.flip .coord { transform: rotate(180deg) }
+.coord { transform-box: fill-box; transform-origin: center; fill: var(--burn); font: 800 17px var(--ui); text-anchor: middle; dominant-baseline: middle; opacity: .75 }
 .edge { stroke: var(--burn); stroke-width: 2.6; stroke-linecap: round }
 .edge.jasir { stroke-dasharray: 8 8 }
 .edge.route { stroke: var(--hl); stroke-width: 8; opacity: 0; transition: opacity .2s }
@@ -186,17 +191,31 @@ h3 { font: 400 24px/1.15 var(--display) }
 @keyframes pop { from { transform: scale(.3); opacity: 0 } } .target { transform-box: fill-box; transform-origin: center }
 
 /* REGRAS */
-.read { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: clamp(20px, 4vw, 64px) }
-.read article { display: grid; gap: 14px; max-width: 70ch }
-.read article h2 { margin-top: 18px }
-.read ol, .read ul { padding-left: 1.3em; display: grid; gap: 8px }
+.read { display: grid; grid-template-columns: minmax(0, 2.4fr) minmax(260px, 1fr); gap: clamp(20px, 3vw, 48px) }
+.read article { display: grid; gap: 14px; align-content: start }
+.read section { columns: 2 320px; column-gap: clamp(24px, 3vw, 48px) }
+.read section > * { margin-bottom: 12px }
+.read section li, .read section p { break-inside: avoid }
+.read section h2, .read section h3 { break-after: avoid }
+.tabs { display: flex; flex-wrap: wrap; gap: 6px }
+.tabs button { min-height: 46px; padding: 0 16px; border-radius: 10px; border: 2px solid var(--ink-3); background: transparent; font-weight: 700; color: var(--ink-2); cursor: pointer }
+.tabs button[aria-selected='true'] { background: var(--khadag); border-color: var(--khadag); color: #fff }
+.read figure[hidden] { display: none }
+.read ol, .read ul { padding-left: 1.3em } .read li { margin-bottom: 8px }
 .read aside { display: grid; gap: 18px; align-content: start; position: sticky; top: 20px }
 .read figure { display: grid; gap: 8px } .read figcaption { color: var(--ink-2) }
-.read figure svg { width: 100%; height: auto }
+.read figure svg { width: 100%; height: auto; max-height: calc(100vh - 360px) }
 .note { padding: 16px 18px; border-radius: 12px; background: var(--felt-2); color: var(--ink-2) }
 
 /* CONFIG */
-.config { max-width: 760px; display: grid; gap: 14px }
+.config { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: clamp(20px, 4vw, 56px); align-items: start }
+.config-form { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 16px; align-content: start }
+.config-form > h1, .config-form > .lead, .config-form > .wide { grid-column: 1 / -1 }
+.config-form .chest { display: grid; gap: 6px }
+.config-preview { position: sticky; top: 20px; display: grid; gap: 12px; margin: 0 }
+.config-preview .stage { display: grid; place-items: center }
+.config-preview svg { width: min(100%, calc(100vh - 330px)); height: auto; filter: drop-shadow(0 16px 22px #3b221055); transition: transform .6s cubic-bezier(.16, 1, .3, 1) }
+.config-preview svg.flip { transform: rotate(180deg) }
 
 dialog { margin: auto; border: 0; border-radius: 16px; padding: 26px; background: var(--felt-2); color: var(--ink); box-shadow: 0 30px 80px #0008; max-width: 420px }
 dialog::backdrop { background: #0007 }
@@ -210,7 +229,9 @@ dialog .actions { display: flex; gap: 10px; justify-content: flex-end; margin-to
   .beam .slot { width: 100%; margin-left: 0; gap: 10px; font-size: 15px }
   .beam .slot .names { display: none }
   .toono { width: 34px; height: 34px }
-  .home, .setup, .read { grid-template-columns: 1fr }
+  .home, .setup, .read, .config, .setup form, .config-form { grid-template-columns: 1fr }
+  .read section { columns: 1 }
+  .config-preview { position: static }
   .home { min-height: 0 }
   .home .stage { order: -1 } .home .stage svg { width: min(100%, 52vh) }
   .setup aside, .read aside { position: static }
