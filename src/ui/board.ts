@@ -2,6 +2,7 @@
 // As peças são nós persistentes movidos por transform: a mudança de casa vira deslize via CSS.
 import { NODES, EDGES, JASIR_EDGES, rowOf, colOf, type NodeId } from '../engine/board'
 import type { GameState } from '../engine/game'
+import { square } from '../engine/notation'
 import { tr } from '../i18n'
 import { loadSettings } from '../settings'
 import { play } from './sound'
@@ -26,8 +27,19 @@ function ulzii(x: number, y: number, g: Element) {
   el('path', { d: `M${x - 13} ${y}h-6M${x + 13} ${y}h6`, class: 'orn-svg' }, g)
 }
 
+// rótulo lido pelo leitor de tela: casa, peça e se é destino
+function nodeLabel(n: NodeId, s: GameState, ui: BoardUi): string {
+  const p = s.pieces.find((x) => x.at === n && x.status === 'board')
+  const parts = [square(n)]
+  if (p) parts.push((p.owner === 'top' ? tr('peça de Cima', 'Top piece') : tr('peça de Baixo', 'Bottom piece')) + (p.promoted ? tr(', promovida', ', promoted') : ''))
+  if (ui.selected && p?.id === ui.selected) parts.push(tr('escolhida', 'picked'))
+  const t = ui.targets.find((x) => x.to === n)
+  if (t) parts.push(t.kind === 'capture' ? tr('destino: captura', 'target: capture') : t.kind === 'reenter' ? tr('destino: repor', 'target: re-entry') : tr('destino', 'target'))
+  return parts.join(', ')
+}
+
 export function createBoard(jasirEdge: boolean, onNode?: (n: NodeId) => void): BoardView {
-  const svg = el('svg', { viewBox: '-50 -72 700 744', role: 'img', 'aria-label': tr('Tabuleiro de Jarmo', 'Jarmo board') }) as SVGSVGElement
+  const svg = el('svg', { viewBox: '-50 -72 700 744', role: onNode ? 'group' : 'img', 'aria-label': tr('Tabuleiro de Jarmo', 'Jarmo board') }) as SVGSVGElement
   el('rect', { x: -30, y: -66, width: 660, height: 732, rx: 18, class: 'plate' }, svg)
   el('rect', { x: -26, y: -62, width: 652, height: 724, rx: 15, class: 'plate-edge' }, svg)
   el('rect', { x: 18, y: 18, width: 564, height: 564, class: 'frame' }, svg)
@@ -61,11 +73,13 @@ export function createBoard(jasirEdge: boolean, onNode?: (n: NodeId) => void): B
   const hitEls = new Map<NodeId, SVGElement>()
   if (onNode) for (const n of NODES) {
     const { x, y } = pos(n)
-    hitEls.set(n, el('circle', { cx: x, cy: y, r: 52, class: 'hit', 'data-n': n }, hits))
+    hitEls.set(n, el('circle', { cx: x, cy: y, r: 52, class: 'hit', 'data-n': n, role: 'button', tabindex: -1 }, hits))
   }
   // último estado desenhado, para o arrasto saber o que há em cada casa
   let shown: { s: GameState; ui: BoardUi } | null = null
-  if (onNode) dragAndTap(onNode)
+  // casa com o foco do teclado: só ela entra no Tab; as setas andam entre as casas
+  let focusN: NodeId | null = null
+  if (onNode) { dragAndTap(onNode); keyboard(onNode) }
 
   function pieceEl(id: string): SVGElement {
     let g = pieceEls.get(id)
@@ -85,7 +99,15 @@ export function createBoard(jasirEdge: boolean, onNode?: (n: NodeId) => void): B
   function update(s: GameState, ui: BoardUi) {
     shown = { s, ui }
     svg.classList.toggle('flip', ui.flip)
-    for (const [n, h] of hitEls) h.classList.toggle('grab', s.pieces.some((p) => p.at === n && p.status === 'board' && ui.movable.includes(p.id)))
+    if (hitEls.size) {
+      const movableAt = (n: NodeId) => s.pieces.some((p) => p.at === n && p.status === 'board' && ui.movable.includes(p.id))
+      focusN ??= NODES.find(movableAt) ?? NODES[0]
+      for (const [n, h] of hitEls) {
+        h.classList.toggle('grab', movableAt(n))
+        h.setAttribute('tabindex', n === focusN ? '0' : '-1')
+        h.setAttribute('aria-label', nodeLabel(n, s, ui))
+      }
+    }
     for (const p of s.pieces) {
       const g = pieceEl(p.id)
       const onBoard = p.status === 'board' && p.at !== null
@@ -114,6 +136,23 @@ export function createBoard(jasirEdge: boolean, onNode?: (n: NodeId) => void): B
       }
       el('circle', { cx: x, cy: y, r: t.kind === 'step' ? 13 : 40, class: 'target ' + t.kind }, targets)
     }
+  }
+  // teclado: setas movem o foco (invertidas com o tabuleiro girado), Enter/Espaço = tocar, Esc = soltar a peça
+  function keyboard(onNode: (n: NodeId) => void) {
+    const DIR: Record<string, [number, number]> = { ArrowUp: [-1, 0], ArrowDown: [1, 0], ArrowLeft: [0, -1], ArrowRight: [0, 1] }
+    svg.addEventListener('keydown', (e) => {
+      if (!focusN) return
+      const d = DIR[e.key]
+      if (d) {
+        const k = svg.classList.contains('flip') ? -1 : 1
+        const next = NODES.find((n) => rowOf(n) === rowOf(focusN!) + d[0] * k && colOf(n) === colOf(focusN!) + d[1] * k)
+        if (next) { hitEls.get(focusN)!.setAttribute('tabindex', '-1'); focusN = next; const h = hitEls.get(next)!; h.setAttribute('tabindex', '0'); h.focus() }
+      } else if (e.key === 'Enter' || e.key === ' ') onNode(focusN)
+      else if (e.key === 'Escape' && shown?.ui.from) onNode(shown.ui.from)
+      else return
+      e.preventDefault()
+    })
+    svg.addEventListener('focusin', (e) => { const n = (e.target as Element).getAttribute('data-n') as NodeId | null; if (n) focusN = n })
   }
   // toque curto = clique de sempre; arrastar uma peça que pode mover = levantar, seguir o ponteiro e soltar
   function dragAndTap(onNode: (n: NodeId) => void) {

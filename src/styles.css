@@ -185,6 +185,8 @@ h3 { font: 400 24px/1.15 var(--display) }
 .hole { fill: var(--mdf) } .rim { fill: none; stroke: var(--burn); stroke-width: 2.6 }
 .node.last .rim { stroke: var(--hl); stroke-width: 5 }
 .hit { fill: transparent; cursor: pointer }
+.hit:focus { outline: none }
+.hit:focus-visible { stroke: var(--hl); stroke-width: 6 }
 .piece { transition: transform .38s cubic-bezier(.2, .8, .2, 1), opacity .3s }
 .piece.top .side { fill: var(--red-side) } .piece.bottom .side { fill: var(--yellow-side) }
 .piece .body { stroke-width: 2; transition: stroke .2s }
