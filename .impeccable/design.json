@@ -4,19 +4,19 @@
   "title": "Design System: Jarmo",
   "extensions": {
     "colorMeta": {
-      "lacquer": { "role": "primary", "displayName": "Laca da Viga", "canonical": "#c4421b", "tonalRamp": ["#3a1207", "#5e1d0b", "#86290f", "#a83514", "#c4421b", "#d9704f", "#e9a189", "#f6d4c7"] },
-      "lacquer-2": { "role": "primary", "displayName": "Laca Funda", "canonical": "#a83514" },
+      "lacquer": { "role": "primary", "displayName": "Laca da Viga", "canonical": "#b33a16", "tonalRamp": ["#3a1207", "#5e1d0b", "#86290f", "#9a3011", "#b33a16", "#d9704f", "#e9a189", "#f6d4c7"] },
+      "lacquer-2": { "role": "primary", "displayName": "Laca Funda", "canonical": "#9a3011" },
       "on-lacquer": { "role": "primary", "displayName": "Marfim sobre Laca", "canonical": "#fff4ea" },
-      "on-lacquer-2": { "role": "primary", "displayName": "Pêssego sobre Laca", "canonical": "#ffd9c4" },
+      "on-lacquer-2": { "role": "primary", "displayName": "Pêssego sobre Laca", "canonical": "#ffe4d4" },
       "khadag": { "role": "secondary", "displayName": "Azul Khadag", "canonical": "#24479e", "tonalRamp": ["#0b1633", "#132751", "#1b3878", "#24479e", "#3b63c4", "#6b8ad6", "#a2b6e6", "#d6e0f5"] },
       "teal": { "role": "tertiary", "displayName": "Verde-azulado de Ação", "canonical": "#1f6f6a", "tonalRamp": ["#0a2725", "#103d3a", "#145550", "#1f6f6a", "#1e8079", "#2aa197", "#8fe0d6", "#d2f3ef"] },
       "highlight": { "role": "tertiary", "displayName": "Destaque de Lance", "canonical": "#1f6f6a" },
       "felt": { "role": "neutral", "displayName": "Feltro", "canonical": "#e9e1d1", "tonalRamp": ["#1d1713", "#2a221c", "#4a3e33", "#7a6b58", "#b0a28c", "#d6ccb9", "#e9e1d1", "#f3eee3"] },
       "felt-2": { "role": "neutral", "displayName": "Feltro Claro", "canonical": "#f3eee3" },
       "lattice": { "role": "neutral", "displayName": "Treliça Khana", "canonical": "#b98a52" },
-      "ink": { "role": "neutral", "displayName": "Tinta", "canonical": "#1b1410", "tonalRamp": ["#1b1410", "#3a2e24", "#5f5040", "#8a7a66", "#a89884", "#c7b59c", "#e0d4c2", "#f1e7d7"] },
+      "ink": { "role": "neutral", "displayName": "Tinta", "canonical": "#1b1410", "tonalRamp": ["#1b1410", "#3a2e24", "#5f5040", "#715f4c", "#a89884", "#c7b59c", "#e0d4c2", "#f1e7d7"] },
       "ink-2": { "role": "neutral", "displayName": "Tinta Secundária", "canonical": "#5f5040" },
-      "ink-3": { "role": "neutral", "displayName": "Tinta Terciária", "canonical": "#8a7a66" },
+      "ink-3": { "role": "neutral", "displayName": "Tinta Terciária", "canonical": "#715f4c" },
       "mdf": { "role": "neutral", "displayName": "MDF da Mitra", "canonical": "#cfa772", "tonalRamp": ["#3a2a15", "#5e4524", "#866237", "#b08654", "#cfa772", "#ddbf96", "#ead6bb", "#f6ecdf"] },
       "mdf-edge": { "role": "neutral", "displayName": "Borda do MDF", "canonical": "#b08654" },
       "burn": { "role": "neutral", "displayName": "Queimado", "canonical": "#1b1410" },
@@ -82,7 +82,7 @@
       "refersTo": "button-lacquer",
       "description": "Ação dentro do baú da vez ou da barra de ações em laca.",
       "html": "<div class=\"ds-lacquer-ctx\"><button class=\"ds-btn-lacquer\">Repor peça</button></div>",
-      "css": ".ds-lacquer-ctx { background: var(--lacquer, #c4421b); padding: 16px; border-radius: 12px; } .ds-btn-lacquer { min-height: 46px; padding: 0 18px; border-radius: 10px; border: 2px solid var(--on-lacquer, #fff4ea); background: var(--on-lacquer, #fff4ea); color: var(--lacquer, #c4421b); font: 700 17px/1.45 'Alegreya Sans', system-ui, sans-serif; cursor: pointer; transition: transform .15s; } .ds-btn-lacquer:active { transform: translateY(1px); } .ds-btn-lacquer:focus-visible { outline: 3px solid var(--on-lacquer, #fff4ea); outline-offset: 3px; }"
+      "css": ".ds-lacquer-ctx { background: var(--lacquer, #b33a16); padding: 16px; border-radius: 12px; } .ds-btn-lacquer { min-height: 46px; padding: 0 18px; border-radius: 10px; border: 2px solid var(--on-lacquer, #fff4ea); background: var(--on-lacquer, #fff4ea); color: var(--lacquer, #b33a16); font: 700 17px/1.45 'Alegreya Sans', system-ui, sans-serif; cursor: pointer; transition: transform .15s; } .ds-btn-lacquer:active { transform: translateY(1px); } .ds-btn-lacquer:focus-visible { outline: 3px solid var(--on-lacquer, #fff4ea); outline-offset: 3px; }"
     },
     {
       "name": "Segmento",
@@ -90,7 +90,7 @@
       "refersTo": "segment",
       "description": "Escolha única da preparação (regra, partidas, relógio); escolhido em khadag.",
       "html": "<div class=\"ds-seg\"><input type=\"radio\" name=\"r\" id=\"ds-r1\" checked><label for=\"ds-r1\">Jarmo</label><input type=\"radio\" name=\"r\" id=\"ds-r2\"><label for=\"ds-r2\">Jazir</label></div>",
-      "css": ".ds-seg { display: inline-flex; gap: 6px; font: 700 17px/1.45 'Alegreya Sans', system-ui, sans-serif; } .ds-seg input { position: absolute; opacity: 0; } .ds-seg label { min-height: 46px; display: inline-flex; align-items: center; padding: 0 16px; border-radius: 10px; border: 2px solid var(--ink-3, #8a7a66); color: var(--ink-2, #5f5040); cursor: pointer; transition: background .2s, color .2s, border-color .2s; } .ds-seg label:hover { border-color: var(--ink-2, #5f5040); } .ds-seg input:checked + label { background: var(--khadag, #24479e); border-color: var(--khadag, #24479e); color: #fff; } .ds-seg input:focus-visible + label { outline: 3px solid var(--hl, #1f6f6a); outline-offset: 2px; }"
+      "css": ".ds-seg { display: inline-flex; gap: 6px; font: 700 17px/1.45 'Alegreya Sans', system-ui, sans-serif; } .ds-seg input { position: absolute; opacity: 0; } .ds-seg label { min-height: 46px; display: inline-flex; align-items: center; padding: 0 16px; border-radius: 10px; border: 2px solid var(--ink-3, #715f4c); color: var(--ink-2, #5f5040); cursor: pointer; transition: background .2s, color .2s, border-color .2s; } .ds-seg label:hover { border-color: var(--ink-2, #5f5040); } .ds-seg input:checked + label { background: var(--khadag, #24479e); border-color: var(--khadag, #24479e); color: #fff; } .ds-seg input:focus-visible + label { outline: 3px solid var(--hl, #1f6f6a); outline-offset: 2px; }"
     },
     {
       "name": "Campo de texto",
@@ -98,7 +98,7 @@
       "refersTo": "input",
       "description": "Nome do jogador ou tempo personalizado.",
       "html": "<label class=\"ds-field\"><span>Nome de Cima</span><input class=\"ds-input\" type=\"text\" value=\"Ana\"></label>",
-      "css": ".ds-field { display: grid; gap: 6px; font: 700 17px/1.45 'Alegreya Sans', system-ui, sans-serif; color: var(--ink, #1b1410); } .ds-input { min-height: 46px; border-radius: 10px; border: 2px solid var(--ink-3, #8a7a66); background: var(--felt-2, #f3eee3); padding: 0 12px; font: inherit; color: inherit; } .ds-input:focus-visible { outline: 3px solid var(--hl, #1f6f6a); outline-offset: 3px; }"
+      "css": ".ds-field { display: grid; gap: 6px; font: 700 17px/1.45 'Alegreya Sans', system-ui, sans-serif; color: var(--ink, #1b1410); } .ds-input { min-height: 46px; border-radius: 10px; border: 2px solid var(--ink-3, #715f4c); background: var(--felt-2, #f3eee3); padding: 0 12px; font: inherit; color: inherit; } .ds-input:focus-visible { outline: 3px solid var(--hl, #1f6f6a); outline-offset: 3px; }"
     },
     {
       "name": "Viga",
@@ -106,7 +106,7 @@
       "refersTo": "beam",
       "description": "Navegação no topo em laca, seguida da faixa khadag.",
       "html": "<header><div class=\"ds-beam\"><span class=\"ds-brand\">Jarmo</span><nav><a href=\"#\" aria-current=\"page\">Partida</a><a href=\"#\">Regras</a><a href=\"#\">Configurações</a></nav></div><div class=\"ds-band\"></div></header>",
-      "css": ".ds-beam { display: flex; align-items: center; gap: 22px; padding: 10px 24px; min-height: 64px; background: var(--lacquer, #c4421b); color: var(--on-lacquer, #fff4ea); } .ds-brand { font: 400 32px/1 'Marcellus SC', 'Times New Roman', serif; letter-spacing: .05em; } .ds-beam nav { display: flex; gap: 2px; } .ds-beam nav a { text-decoration: none; padding: 9px 12px; border-radius: 8px; font: 700 17px/1.45 'Alegreya Sans', system-ui, sans-serif; color: var(--on-lacquer-2, #ffd9c4); } .ds-beam nav a:hover { background: #ffffff1a; color: var(--on-lacquer, #fff4ea); } .ds-beam nav a[aria-current='page'] { background: var(--lacquer-2, #a83514); color: var(--on-lacquer, #fff4ea); } .ds-beam nav a:focus-visible { outline: 3px solid var(--on-lacquer, #fff4ea); outline-offset: 3px; } .ds-band { height: 12px; background: var(--khadag, #24479e); }"
+      "css": ".ds-beam { display: flex; align-items: center; gap: 22px; padding: 10px 24px; min-height: 64px; background: var(--lacquer, #b33a16); color: var(--on-lacquer, #fff4ea); } .ds-brand { font: 400 32px/1 'Marcellus SC', 'Times New Roman', serif; letter-spacing: .05em; } .ds-beam nav { display: flex; gap: 2px; } .ds-beam nav a { text-decoration: none; padding: 9px 12px; border-radius: 8px; font: 700 17px/1.45 'Alegreya Sans', system-ui, sans-serif; color: var(--on-lacquer-2, #ffe4d4); } .ds-beam nav a:hover { background: #ffffff1a; color: var(--on-lacquer, #fff4ea); } .ds-beam nav a[aria-current='page'] { background: var(--lacquer-2, #9a3011); color: var(--on-lacquer, #fff4ea); } .ds-beam nav a:focus-visible { outline: 3px solid var(--on-lacquer, #fff4ea); outline-offset: 3px; } .ds-band { height: 12px; background: var(--khadag, #24479e); }"
     },
     {
       "name": "Baú do jogador",
@@ -114,7 +114,7 @@
       "refersTo": "chest-active",
       "description": "Painel do jogador; vira laca quando é a vez dele. Ornamento ulzii como divisor.",
       "html": "<section class=\"ds-chest ds-active\"><div class=\"ds-name\"><i></i>Ana</div><div class=\"ds-orn\"></div><div class=\"ds-clock\">4:52</div></section>",
-      "css": ".ds-chest { border-radius: 14px; background: var(--felt-2, #f3eee3); color: var(--ink, #1b1410); box-shadow: 0 10px 24px #3b221030; padding: 22px; display: flex; flex-direction: column; gap: 8px; transition: background .35s, color .35s; } .ds-chest.ds-active { background: var(--lacquer, #c4421b); color: var(--on-lacquer, #fff4ea); } .ds-name { font: 400 30px/1.05 'Marcellus SC', 'Times New Roman', serif; display: flex; align-items: center; gap: 10px; } .ds-name i { width: 18px; height: 18px; border-radius: 50%; background: #c81f35; } .ds-orn { height: 22px; margin: 8px -22px; background: var(--khadag, #24479e); -webkit-mask: url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='26' height='22'%3E%3Cg fill='none' stroke='black' stroke-width='2'%3E%3Crect x='7' y='5' width='12' height='12' transform='rotate(45 13 11)'/%3E%3Crect x='10.5' y='8.5' width='5' height='5' transform='rotate(45 13 11)'/%3E%3Cpath d='M0 11h3M23 11h3'/%3E%3C/g%3E%3C/svg%3E\") repeat-x center / 26px 22px; mask: url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='26' height='22'%3E%3Cg fill='none' stroke='black' stroke-width='2'%3E%3Crect x='7' y='5' width='12' height='12' transform='rotate(45 13 11)'/%3E%3Crect x='10.5' y='8.5' width='5' height='5' transform='rotate(45 13 11)'/%3E%3Cpath d='M0 11h3M23 11h3'/%3E%3C/g%3E%3C/svg%3E\") repeat-x center / 26px 22px; } .ds-chest.ds-active .ds-orn { background: var(--teal, #1f6f6a); } .ds-clock { font: 800 56px/1 'Alegreya Sans', system-ui, sans-serif; font-variant-numeric: tabular-nums; letter-spacing: -0.01em; color: var(--ink-3, #8a7a66); } .ds-chest.ds-active .ds-clock { color: var(--on-lacquer, #fff4ea); }"
+      "css": ".ds-chest { border-radius: 14px; background: var(--felt-2, #f3eee3); color: var(--ink, #1b1410); box-shadow: 0 10px 24px #3b221030; padding: 22px; display: flex; flex-direction: column; gap: 8px; transition: background .35s, color .35s; } .ds-chest.ds-active { background: var(--lacquer, #b33a16); color: var(--on-lacquer, #fff4ea); } .ds-name { font: 400 30px/1.05 'Marcellus SC', 'Times New Roman', serif; display: flex; align-items: center; gap: 10px; } .ds-name i { width: 18px; height: 18px; border-radius: 50%; background: #c81f35; } .ds-orn { height: 22px; margin: 8px -22px; background: var(--khadag, #24479e); -webkit-mask: url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='26' height='22'%3E%3Cg fill='none' stroke='black' stroke-width='2'%3E%3Crect x='7' y='5' width='12' height='12' transform='rotate(45 13 11)'/%3E%3Crect x='10.5' y='8.5' width='5' height='5' transform='rotate(45 13 11)'/%3E%3Cpath d='M0 11h3M23 11h3'/%3E%3C/g%3E%3C/svg%3E\") repeat-x center / 26px 22px; mask: url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='26' height='22'%3E%3Cg fill='none' stroke='black' stroke-width='2'%3E%3Crect x='7' y='5' width='12' height='12' transform='rotate(45 13 11)'/%3E%3Crect x='10.5' y='8.5' width='5' height='5' transform='rotate(45 13 11)'/%3E%3Cpath d='M0 11h3M23 11h3'/%3E%3C/g%3E%3C/svg%3E\") repeat-x center / 26px 22px; } .ds-chest.ds-active .ds-orn { background: var(--teal, #1f6f6a); } .ds-clock { font: 800 56px/1 'Alegreya Sans', system-ui, sans-serif; font-variant-numeric: tabular-nums; letter-spacing: -0.01em; color: var(--ink-3, #715f4c); } .ds-chest.ds-active .ds-clock { color: var(--on-lacquer, #fff4ea); }"
     },
     {
       "name": "Porta da home",
@@ -122,7 +122,7 @@
       "refersTo": "door-main",
       "description": "Entrada da home como tampa de baú; a principal em laca.",
       "html": "<div class=\"ds-doors\"><a class=\"ds-door ds-main\" href=\"#\"><b>Jogar</b><span>Dois jogadores, um aparelho</span></a><a class=\"ds-door\" href=\"#\"><b>Regras</b><span>Jarmo e Jazir</span></a></div>",
-      "css": ".ds-doors { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; } .ds-door { display: grid; gap: 4px; padding: 18px 20px; border-radius: 12px; text-decoration: none; background: var(--felt-2, #f3eee3); color: var(--ink, #1b1410); box-shadow: 0 10px 24px #3b221030; transition: transform .2s; } .ds-door b { font: 400 22px/1.1 'Marcellus SC', 'Times New Roman', serif; } .ds-door span { font: 500 15px 'Alegreya Sans', system-ui, sans-serif; color: var(--ink-2, #5f5040); } .ds-door:hover { transform: translateY(-2px); } .ds-door:focus-visible { outline: 3px solid var(--hl, #1f6f6a); outline-offset: 3px; } .ds-door.ds-main { grid-column: 1 / -1; background: var(--lacquer, #c4421b); color: var(--on-lacquer, #fff4ea); } .ds-door.ds-main b { font-size: 30px; } .ds-door.ds-main span { color: var(--on-lacquer-2, #ffd9c4); }"
+      "css": ".ds-doors { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; } .ds-door { display: grid; gap: 4px; padding: 18px 20px; border-radius: 12px; text-decoration: none; background: var(--felt-2, #f3eee3); color: var(--ink, #1b1410); box-shadow: 0 10px 24px #3b221030; transition: transform .2s; } .ds-door b { font: 400 22px/1.1 'Marcellus SC', 'Times New Roman', serif; } .ds-door span { font: 500 15px 'Alegreya Sans', system-ui, sans-serif; color: var(--ink-2, #5f5040); } .ds-door:hover { transform: translateY(-2px); } .ds-door:focus-visible { outline: 3px solid var(--hl, #1f6f6a); outline-offset: 3px; } .ds-door.ds-main { grid-column: 1 / -1; background: var(--lacquer, #b33a16); color: var(--on-lacquer, #fff4ea); } .ds-door.ds-main b { font-size: 30px; } .ds-door.ds-main span { color: var(--on-lacquer-2, #ffe4d4); }"
     },
     {
       "name": "Casa e peças do tabuleiro",
@@ -152,7 +152,7 @@
       { "name": "A Regra do Móvel no Chão", "body": "Só baú, porta, tabuleiro e sobreposições têm sombra. Botões, campos e segmentos são planos, delimitados por borda de 2px.", "section": "elevation" }
     ],
     "dos": [
-      "Do marcar o jogador da vez trocando o baú inteiro para laca (#c4421b) com texto marfim.",
+      "Do marcar o jogador da vez trocando o baú inteiro para laca (#b33a16) com texto marfim.",
       "Do usar teal para toda ação e todo destaque de lance, inclusive o anel de foco de 3px.",
       "Do manter alvos de toque com no mínimo 46px.",
       "Do passar movimento pelo interruptor data-motion='off' e respeitar prefers-reduced-motion.",

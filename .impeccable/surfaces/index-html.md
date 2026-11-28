@@ -15,7 +15,7 @@ Restrições: config só antes da partida; tela cheia; animações desligáveis;
 
 THESIS: O tabuleiro físico da Mitra posto dentro de uma ger mongol. Recusa o "site de xadrez cinza com tabuleiro de madeira genérico" e o "tema mongol de cartão-postal".
 
-OWN-WORLD: Parede de feltro com a treliça khana em madeira; viga e baús em laca vermelha (#c4421b) com faixa azul khadag (#24479e) e verde-azulado (#1f6f6a) para ação; tabuleiro MDF (#cfa772) com linhas pretas finas, casas em círculo, faixas de nó ulzii; peças cilíndricas vermelhas (Cima) e amarelas (Baixo). Letra Marcellus SC para títulos, Alegreya Sans para interface. Noite: feltro em sombra (#1d1713), laca e MDF continuam acesos.
+OWN-WORLD: Parede de feltro com a treliça khana em madeira; viga e baús em laca vermelha (#b33a16) com faixa azul khadag (#24479e) e verde-azulado (#1f6f6a) para ação; tabuleiro MDF (#cfa772) com linhas pretas finas, casas em círculo, faixas de nó ulzii; peças cilíndricas vermelhas (Cima) e amarelas (Baixo). Letra Marcellus SC para títulos, Alegreya Sans para interface. Noite: feltro em sombra (#1d1713), laca e MDF continuam acesos.
 
 STORY: O visitante entra na tenda, vê o tabuleiro como o de casa, prepara a partida em uma tela, joga a série alternando lados e vê o placar 1/½.
 

@@ -6,9 +6,9 @@
 /* Dentro da ger: feltro, treliça khana, laca vermelha, faixa khadag, tabuleiro MDF da Mitra */
 :root {
   --felt: #e9e1d1; --felt-2: #f3eee3; --lattice: #b98a52; --lattice-a: .26;
-  --lacquer: #c4421b; --lacquer-2: #a83514; --on-lacquer: #fff4ea; --on-lacquer-2: #ffd9c4;
+  --lacquer: #b33a16; --lacquer-2: #9a3011; --on-lacquer: #fff4ea; --on-lacquer-2: #ffe4d4;
   --khadag: #24479e; --teal: #1f6f6a; --teal-ink: #145550;
-  --ink: #1b1410; --ink-2: #5f5040; --ink-3: #8a7a66;
+  --ink: #1b1410; --ink-2: #5f5040; --ink-3: #715f4c;
   --mdf: #cfa772; --mdf-edge: #b08654; --burn: #1b1410;
   --red: #c81f35; --red-side: #8e1222; --yellow: #f1c83a; --yellow-side: #b98d16;
   --hl: #1f6f6a; --danger: #b3301a;
@@ -20,9 +20,9 @@
 }
 /* noite na ger: feltro em sombra, laca e madeira continuam acesas */
 @media (prefers-color-scheme: dark) {
-  :root:not([data-theme='light']) { --felt: #1d1713; --felt-2: #2a221c; --lattice: #c08a4e; --lattice-a: .12; --ink: #f1e7d7; --ink-2: #c7b59c; --ink-3: #8f7d66; --khadag: #3b63c4; --hl: #2aa197; --teal: #1e8079; --teal-ink: #8fe0d6; --chest-shadow: 0 10px 28px #0008; color-scheme: dark }
+  :root:not([data-theme='light']) { --felt: #1d1713; --felt-2: #2a221c; --lattice: #c08a4e; --lattice-a: .12; --ink: #f1e7d7; --ink-2: #c7b59c; --ink-3: #a39079; --danger: #f2694a; --khadag: #3b63c4; --hl: #2aa197; --teal: #1e8079; --teal-ink: #8fe0d6; --chest-shadow: 0 10px 28px #0008; color-scheme: dark }
 }
-:root[data-theme='dark'] { --felt: #1d1713; --felt-2: #2a221c; --lattice: #c08a4e; --lattice-a: .12; --ink: #f1e7d7; --ink-2: #c7b59c; --ink-3: #8f7d66; --khadag: #3b63c4; --hl: #2aa197; --teal: #1e8079; --teal-ink: #8fe0d6; --chest-shadow: 0 10px 28px #0008; color-scheme: dark }
+:root[data-theme='dark'] { --felt: #1d1713; --felt-2: #2a221c; --lattice: #c08a4e; --lattice-a: .12; --ink: #f1e7d7; --ink-2: #c7b59c; --ink-3: #a39079; --danger: #f2694a; --khadag: #3b63c4; --hl: #2aa197; --teal: #1e8079; --teal-ink: #8fe0d6; --chest-shadow: 0 10px 28px #0008; color-scheme: dark }
 
 * { box-sizing: border-box; margin: 0 }
 html, body { height: 100% }
@@ -49,7 +49,7 @@ html { scrollbar-color: var(--lattice) transparent }
 .beam nav a:hover { background: #ffffff1a; color: var(--on-lacquer) }
 .beam nav a[aria-current='page'] { background: var(--lacquer-2); color: var(--on-lacquer) }
 .beam .slot { margin-left: auto; display: flex; align-items: center; gap: 12px; font-weight: 800 }
-.beam small { font-weight: 500; opacity: .85 }
+.beam small { font-weight: 500; color: var(--on-lacquer-2) }
 
 /* botões e controles */
 .btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 46px; padding: 0 18px; border-radius: 10px; border: 2px solid currentColor; background: transparent; font-weight: 700; cursor: pointer; text-decoration: none; transition: background .2s, color .2s, transform .15s }
@@ -103,7 +103,7 @@ h3 { font: 400 24px/1.15 var(--display) }
 .door.main { grid-column: 1 / -1; background: var(--lacquer); color: var(--on-lacquer) }
 .door.main span { color: var(--on-lacquer-2) }
 .door.main b { font-size: 30px }
-.door[aria-disabled='true'] { opacity: .6; pointer-events: none }
+.door[aria-disabled='true'] { opacity: .8; pointer-events: none }
 .home .stage { display: grid; place-items: center; width: 100% }
 .home .stage svg { width: min(100%, 78vh); height: auto }
 

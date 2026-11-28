@@ -5,16 +5,16 @@ colors:
   felt: "#e9e1d1"
   felt-2: "#f3eee3"
   lattice: "#b98a52"
-  lacquer: "#c4421b"
-  lacquer-2: "#a83514"
+  lacquer: "#b33a16"
+  lacquer-2: "#9a3011"
   on-lacquer: "#fff4ea"
-  on-lacquer-2: "#ffd9c4"
+  on-lacquer-2: "#ffe4d4"
   khadag: "#24479e"
   teal: "#1f6f6a"
   teal-ink: "#145550"
   ink: "#1b1410"
   ink-2: "#5f5040"
-  ink-3: "#8a7a66"
+  ink-3: "#715f4c"
   mdf: "#cfa772"
   mdf-edge: "#b08654"
   burn: "#1b1410"
@@ -282,7 +282,7 @@ Tampas de baú em grade de duas colunas: título Marcellus 22px, descrição 15p
 ## Do's and Don'ts
 
 ### Do:
-- **Do** marcar o jogador da vez trocando o baú inteiro para laca (#c4421b) com texto marfim.
+- **Do** marcar o jogador da vez trocando o baú inteiro para laca (#b33a16) com texto marfim.
 - **Do** usar teal para toda ação e todo destaque de lance, inclusive o anel de foco de 3px.
 - **Do** manter alvos de toque com no mínimo 46px.
 - **Do** passar movimento pelo interruptor `data-motion='off'` e respeitar `prefers-reduced-motion`.
