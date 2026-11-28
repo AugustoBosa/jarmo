@@ -56,28 +56,34 @@ export function createBoard(jasirEdge: boolean, onNode?: (n: NodeId) => void): B
   const piecesG = el('g', {}, svg)
   const pieceEls = new Map<string, SVGElement>()
   const hits = el('g', {}, svg)
+  const hitEls = new Map<NodeId, SVGElement>()
   if (onNode) for (const n of NODES) {
     const { x, y } = pos(n)
-    const h = el('circle', { cx: x, cy: y, r: 52, class: 'hit', 'data-n': n }, hits)
-    h.addEventListener('click', () => onNode(n))
+    hitEls.set(n, el('circle', { cx: x, cy: y, r: 52, class: 'hit', 'data-n': n }, hits))
   }
+  // último estado desenhado, para o arrasto saber o que há em cada casa
+  let shown: { s: GameState; ui: BoardUi } | null = null
+  if (onNode) dragAndTap(onNode)
 
   function pieceEl(id: string): SVGElement {
     let g = pieceEls.get(id)
     if (g) return g
     g = el('g', { class: 'piece' }, piecesG)
-    el('ellipse', { cx: 2, cy: 12, rx: 27, ry: 25, fill: '#0004' }, g)
-    el('circle', { cx: 0, cy: 7, r: 25, class: 'side' }, g)
-    el('circle', { cx: 0, cy: 0, r: 25, class: 'body' }, g)
+    el('ellipse', { cx: 2, cy: 12, rx: 27, ry: 25, class: 'shadow' }, g)
+    const lift = el('g', { class: 'lift' }, g)
+    el('circle', { cx: 0, cy: 7, r: 25, class: 'side' }, lift)
+    el('circle', { cx: 0, cy: 0, r: 25, class: 'body' }, lift)
     // promovida = peça virada: face com anel gravado
-    el('circle', { cx: 0, cy: 0, r: 13, class: 'crown' }, g)
-    el('circle', { cx: 0, cy: 0, r: 7, class: 'crown' }, g)
+    el('circle', { cx: 0, cy: 0, r: 13, class: 'crown' }, lift)
+    el('circle', { cx: 0, cy: 0, r: 7, class: 'crown' }, lift)
     pieceEls.set(id, g)
     return g
   }
 
   function update(s: GameState, ui: BoardUi) {
+    shown = { s, ui }
     svg.classList.toggle('flip', ui.flip)
+    for (const [n, h] of hitEls) h.classList.toggle('grab', s.pieces.some((p) => p.at === n && p.status === 'board' && ui.movable.includes(p.id)))
     for (const p of s.pieces) {
       const g = pieceEl(p.id)
       const onBoard = p.status === 'board' && p.at !== null
@@ -106,6 +112,55 @@ export function createBoard(jasirEdge: boolean, onNode?: (n: NodeId) => void): B
       }
       el('circle', { cx: x, cy: y, r: t.kind === 'step' ? 13 : 40, class: 'target ' + t.kind }, targets)
     }
+  }
+  // toque curto = clique de sempre; arrastar uma peça que pode mover = levantar, seguir o ponteiro e soltar
+  function dragAndTap(onNode: (n: NodeId) => void) {
+    let start: { n: NodeId; x: number; y: number; id: number } | null = null
+    let drag: { g: SVGElement; pieceId: string } | null = null
+    const toBoard = (e: PointerEvent) => {
+      const r = svg.getBoundingClientRect()
+      let fx = (e.clientX - r.left) / r.width, fy = (e.clientY - r.top) / r.height
+      if (svg.classList.contains('flip')) { fx = 1 - fx; fy = 1 - fy }
+      return { x: -50 + fx * 700, y: -72 + fy * 744 }
+    }
+    const nearest = (p: { x: number; y: number }) =>
+      NODES.find((n) => { const q = pos(n); return Math.hypot(q.x - p.x, q.y - p.y) < 60 }) ?? null
+    svg.addEventListener('pointerdown', (e) => {
+      const n = (e.target as Element).getAttribute?.('data-n') as NodeId | null
+      if (!n || e.button > 0) return
+      start = { n, x: e.clientX, y: e.clientY, id: e.pointerId }
+    })
+    svg.addEventListener('pointermove', (e) => {
+      if (!start || e.pointerId !== start.id) return
+      if (!drag) {
+        if (Math.hypot(e.clientX - start.x, e.clientY - start.y) < 6 || !shown) return
+        const piece = shown.s.pieces.find((p) => p.at === start!.n && p.status === 'board' && shown!.ui.movable.includes(p.id))
+        if (!piece) return
+        if (shown.ui.selected !== piece.id) onNode(start.n) // seleciona e mostra os destinos
+        const g = pieceEls.get(piece.id)!
+        piecesG.appendChild(g)
+        g.classList.add('lifted')
+        drag = { g, pieceId: piece.id }
+        svg.setPointerCapture(e.pointerId)
+      }
+      const p = toBoard(e)
+      drag.g.style.transform = `translate(${p.x}px, ${p.y}px)`
+    })
+    const end = (e: PointerEvent, cancel = false) => {
+      if (!start || e.pointerId !== start.id) return
+      const from = start.n
+      start = null
+      if (!drag) { if (!cancel) onNode(from); return }
+      const { g } = drag
+      drag = null
+      g.classList.remove('lifted')
+      const to = cancel ? null : nearest(toBoard(e))
+      const ok = to && to !== from && shown?.ui.targets.some((t) => t.to === to)
+      if (ok) onNode(to)
+      else { const q = pos(from); g.style.transform = `translate(${q.x}px, ${q.y}px)` }
+    }
+    svg.addEventListener('pointerup', (e) => end(e))
+    svg.addEventListener('pointercancel', (e) => end(e, true))
   }
   return { svg, update }
 }
