@@ -2,7 +2,7 @@ import { describe, it, expect } from 'vitest'
 import { PRESETS } from './rules'
 import type { PresetId, RuleConfig } from './rules'
 import { type NodeId, type Side, neighbors, rowOf } from './board'
-import { type GameState, type Move, newGame, pieceAt, legalMoves, applyMove, score } from './game'
+import { type GameState, type Move, newGame, pieceAt, legalMoves, applyMove, score, timeout } from './game'
 import { rng } from './rng'
 
 // Posiciona peças a partir do início; null = fora do tabuleiro ('off')
@@ -39,7 +39,7 @@ describe('game', () => {
 
   it('jogo inicial: só steps de peças próprias, sem casa aliada; 41 só vai para 20', () => {
     const s = newGame(PRESETS['jarmo-brainking'], 'bottom')
-    const moves = legalMoves(s)
+    const moves = legalMoves(s).filter((m) => m.kind !== 'resign')
     expect(moves.length).toBeGreaterThan(0)
     for (const m of moves) {
       expect(m.kind).toBe('step')
@@ -117,7 +117,7 @@ describe('game', () => {
     // b2..b4 'dead' e não 'off': peça off geraria reposição (lance livre, Jazir) e tiraria a proteção
     const alone = setup(PRESETS['jasir-oca'], { b0: '20', t1: '01', b2: null, b3: null, b4: null }, 'bottom')
     for (const id of ['b2', 'b3', 'b4']) piece(alone, id).status = 'dead'
-    expect(legalMoves(alone)).toEqual([cap])
+    expect(legalMoves(alone)).toEqual([cap, { kind: 'resign' }])
     expect(has(alone, cap)).toBe(true)
   })
 
@@ -162,7 +162,7 @@ describe('game', () => {
 
 describe('reposição', () => {
   const reenterTo = (s: GameState) =>
-    legalMoves(s).map((m) => (m.kind === 'reenter' ? `reenter:${m.pieceId}>${m.to}` : m.kind))
+    legalMoves(s).filter((m) => m.kind !== 'resign').map((m) => (m.kind === 'reenter' ? `reenter:${m.pieceId}>${m.to}` : m.kind))
 
   it('a) promovida chega ao campo com peça off: reenter-after, reposição libera a vez', () => {
     // b0 (promovida) sai de 12 para 00 (campo do bottom); t0 fora; b1 off
@@ -360,7 +360,7 @@ describe('repetição, fim e pontos', () => {
 
   it('i) loserMayEnd (jarmo-ludos): end-game só para quem tem menos pontos; aplicar encerra com loser-ended', () => {
     const sBottom = setup(PRESETS['jarmo-ludos'], { b4: null }, 'bottom') // bottom 4 x top 5
-    expect(legalMoves(sBottom).at(-1)).toEqual({ kind: 'end-game' })
+    expect(legalMoves(sBottom).slice(-2)).toEqual([{ kind: 'end-game' }, { kind: 'resign' }])
     const sTop = setup(PRESETS['jarmo-ludos'], { b4: null }, 'top')
     expect(legalMoves(sTop).some((m) => m.kind === 'end-game')).toBe(false)
     const n = applyMove(sBottom, { kind: 'end-game' })
@@ -375,7 +375,7 @@ describe('repetição, fim e pontos', () => {
       for (let g = 0; g < 200; g++) {
         let s = newGame(PRESETS[id], g % 2 ? 'top' : 'bottom')
         for (let i = 0; i < 400 && s.result === null; i++) {
-          const moves = legalMoves(s)
+          const moves = legalMoves(s).filter((m) => m.kind !== 'resign')
           if (moves.length === 0) { violacoes++; break }
           s = applyMove(s, moves[Math.floor(r() * moves.length)])
           const occ = s.pieces.filter((p) => p.status === 'board').map((p) => p.at)
@@ -389,4 +389,46 @@ describe('repetição, fim e pontos', () => {
     expect(violacoes).toBe(0)
     expect(terminadas).toBeGreaterThan(0)
   }, 120000)
+})
+
+describe('desistência e tempo', () => {
+  it('resign fica no fim de legalMoves, nas fases move e reenter-after', () => {
+    const s = newGame(PRESETS['jarmo-brainking'], 'bottom')
+    expect(legalMoves(s).at(-1)).toEqual({ kind: 'resign' })
+
+    const r = setup(PRESETS['jarmo-oca'], { b0: '12', t0: null, b1: null }, 'bottom')
+    piece(r, 'b0').promoted = true
+    const n = applyMove(r, { kind: 'step', pieceId: 'b0', from: '12', to: '00' })
+    expect(n.phase).toBe('reenter-after')
+    expect(legalMoves(n).at(-1)).toEqual({ kind: 'resign' })
+    expect(legalMoves(n).filter((m) => m.kind === 'resign')).toHaveLength(1)
+  })
+
+  it('resign encerra com reason resigned, vencedor = oponente, pontos 2-1', () => {
+    const s = newGame(PRESETS['jarmo-brainking'], 'bottom')
+    const n = applyMove(s, { kind: 'resign' })
+    expect(n.result).toEqual({ reason: 'resigned', winner: 'top', points: { top: 5, bottom: 5 }, stuck: 'bottom' })
+    expect(legalMoves(n)).toEqual([])
+  })
+
+  it('timeout encerra com reason timeout, vencedor = oponente, pontos 2-1', () => {
+    const s = newGame(PRESETS['jarmo-brainking'], 'bottom')
+    const n = timeout(s, 'bottom')
+    expect(n.result).toEqual({ reason: 'timeout', winner: 'top', points: { top: 5, bottom: 5 }, stuck: 'bottom' })
+    expect(s.result).toBeNull()
+  })
+
+  it('timeout e resign: vencedor é sempre o oponente, em todo preset', () => {
+    for (const id of Object.keys(PRESETS) as PresetId[]) {
+      const s = newGame(PRESETS[id], 'bottom')
+      expect(timeout(s, 'bottom').result?.winner).toBe('top')
+      expect(applyMove(s, { kind: 'resign' }).result?.winner).toBe('top')
+      expect(timeout(s, 'top').result?.winner).toBe('bottom')
+    }
+  })
+
+  it('timeout em jogo já terminado não muda nada', () => {
+    const done = applyMove(newGame(PRESETS['jarmo-brainking'], 'bottom'), { kind: 'resign' })
+    expect(timeout(done, 'top')).toBe(done)
+  })
 })

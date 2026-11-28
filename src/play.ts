@@ -52,6 +52,7 @@ function describe(side: Side, m: Move): string {
     case 'reenter': return `${who}: ${tr('repõe em', 're-enters at')} ${m.to}`
     case 'skip-reentry': return `${who}: ${tr('pula a reposição', 'skips re-entry')}`
     case 'end-game': return `${who}: ${tr('encerra a partida', 'ends the game')}`
+    case 'resign': return `${who}: ${tr('desiste', 'resigns')}`
   }
 }
 

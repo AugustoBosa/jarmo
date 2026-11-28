@@ -9,7 +9,8 @@ export type Move =
   | { kind: 'reenter'; pieceId: string; to: NodeId }
   | { kind: 'skip-reentry' }
   | { kind: 'end-game' }
-export interface Result { reason: 'all-in-camp' | 'no-moves' | 'repetition' | 'loser-ended'; winner: Side | null; points: Record<Side, number>; ender?: Side; stuck?: Side }
+  | { kind: 'resign' }
+export interface Result { reason: 'all-in-camp' | 'no-moves' | 'repetition' | 'loser-ended' | 'resigned' | 'timeout'; winner: Side | null; points: Record<Side, number>; ender?: Side; stuck?: Side }
 export interface GameState { rules: RuleConfig; pieces: Piece[]; turn: Side; phase: Phase; history: { side: Side; move: Move }[]; result: Result | null }
 
 export function newGame(rules: RuleConfig, first: Side): GameState {
@@ -78,8 +79,8 @@ function backForthRun(s: GameState, side: Side): number {
   return run
 }
 
-export function legalMoves(s: GameState): Move[] {
-  if (s.result !== null) return []
+// Lances de jogo sem desistir: fim de partida ('no-moves') usa esta lista
+function playableMoves(s: GameState): Move[] {
   if (s.phase !== 'move') return reentryMoves(s)
 
   // repetição 'block': o lance que estende um vai-e-volta de N é ilegal
@@ -121,6 +122,12 @@ export function legalMoves(s: GameState): Move[] {
   return base
 }
 
+// Desistir fica sempre no fim, em qualquer fase
+export function legalMoves(s: GameState): Move[] {
+  if (s.result !== null) return []
+  return [...playableMoves(s), { kind: 'resign' }]
+}
+
 function allInCamp(s: GameState, side: Side): boolean {
   const mine = s.pieces.filter((p) => p.owner === side && p.status === 'board')
   return mine.length > 0 && mine.every(isStuck)
@@ -133,6 +140,7 @@ function best(v: Record<Side, number>): Side | null {
 }
 
 function winnerOf(s: GameState, reason: Result['reason'], extra: { ender?: Side; stuck?: Side }): Side | null {
+  if (reason === 'resigned' || reason === 'timeout') return extra.stuck ? opponent(extra.stuck) : null
   const by = s.rules.winnerBy
   if (by === 'ender' && reason === 'all-in-camp') return extra.ender ?? null
   if (by === 'ender' && reason === 'no-moves') return extra.stuck ? opponent(extra.stuck) : null
@@ -158,6 +166,14 @@ function endTurn(s: GameState): void {
   s.turn = opponent(s.turn)
   if (allInCamp(s, s.turn)) return finish(s, 'all-in-camp', { ender: s.turn })
   s.phase = 'move'
+}
+
+// Relógio estourou: quem estava parado perde; jogo já terminado não muda
+export function timeout(s: GameState, side: Side): GameState {
+  if (s.result !== null) return s
+  const next: GameState = structuredClone(s)
+  finish(next, 'timeout', { stuck: side })
+  return next
 }
 
 export function applyMove(s: GameState, m: Move): GameState {
@@ -207,11 +223,13 @@ export function applyMove(s: GameState, m: Move): GameState {
     }
   } else if (m.kind === 'end-game') {
     finish(next, 'loser-ended')
+  } else if (m.kind === 'resign') {
+    finish(next, 'resigned', { stuck: side })
   } else {
     // skip-reentry
     endTurn(next)
   }
   // Quem vai jogar (mesmo sem trocar a vez, ao sair da reposição) precisa ter lance
-  if (next.result === null && legalMoves(next).length === 0) finish(next, 'no-moves', { stuck: next.turn })
+  if (next.result === null && playableMoves(next).length === 0) finish(next, 'no-moves', { stuck: next.turn })
   return next
 }
