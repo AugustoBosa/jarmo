@@ -38,7 +38,7 @@ export function configView(): View {
       </section>
       <section class="chest wide">
         <h2>${tr('Idioma', 'Language')}</h2>
-        <p class="meta">${tr('Português do Brasil. Outros idiomas entram depois da validação.', 'Brazilian Portuguese. More languages after validation.')}</p>
+        <div class="seg">${(['auto', 'pt', 'en'] as const).map((v, i) => `<input type="radio" name="lang" id="l${i}" value="${v}"${s.lang === v ? ' checked' : ''}><label for="l${i}"${v === 'auto' ? '' : ` lang="${v === 'pt' ? 'pt-BR' : 'en'}"`}>${[tr('Do navegador', 'Browser'), 'Português', 'English'][i]}</label>`).join('')}</div>
       </section>
     </div>
     <figure class="config-preview chest">
@@ -67,7 +67,10 @@ export function configView(): View {
       showTargets: f('showTargets').checked,
       rotate: f('rotate').checked,
       sound: f('sound').checked,
+      lang: (main.querySelector<HTMLInputElement>('[name="lang"]:checked')!.value) as Settings['lang'],
     }
+    // os textos são montados ao carregar: trocar o idioma recarrega a página
+    if (next.lang !== s.lang) { saveSettings(next); location.reload(); return }
     if (next.sound && !s.sound) play('move') // amostra ao ligar
     s.sound = next.sound
     saveSettings(next)

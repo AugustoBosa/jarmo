@@ -7,11 +7,12 @@ export interface Settings {
   showTargets: boolean // mostrar destinos legais
   rotate: boolean // girar o tabuleiro para quem está na vez
   sound: boolean // som ao mover e capturar
+  lang: 'auto' | 'pt' | 'en' // idioma; auto = do navegador
   lastClock: ClockConfig | null
 }
 
 const KEY = 'jarmo.settings'
-const DEFAULTS: Settings = { theme: 'system', motion: true, showTargets: true, rotate: false, sound: true, lastClock: null }
+const DEFAULTS: Settings = { theme: 'system', motion: true, showTargets: true, rotate: false, sound: true, lang: 'auto', lastClock: null }
 
 export function loadSettings(): Settings {
   try {

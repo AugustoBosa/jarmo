@@ -1,5 +1,5 @@
 import './styles.css'
-import { tr } from './i18n'
+import { idioma, tr } from './i18n'
 import { applySettings, loadSettings } from './settings'
 import { homeView } from './ui/home'
 import { setupView } from './ui/setup'
@@ -19,6 +19,7 @@ const routes: Record<string, () => View> = {
 }
 
 applySettings(loadSettings())
+document.documentElement.lang = idioma === 'pt' ? 'pt-BR' : 'en'
 const app = document.querySelector<HTMLElement>('#app')!
 let current: View | null = null
 
