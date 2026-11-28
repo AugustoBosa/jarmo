@@ -150,7 +150,7 @@ describe('game', () => {
   })
 
   it('applyMove: lance ilegal lança erro e não altera o estado', () => {
-    const s = newGame(PRESETS['jarmo-brainking'], 'bottom')
+    const s = newGame(PRESETS['jarmo-oca'], 'bottom')
     const before = JSON.stringify(s)
     // peça do top na vez do bottom
     expect(() => applyMove(s, { kind: 'step', pieceId: 't0', from: '00', to: '10' })).toThrow()
@@ -166,7 +166,7 @@ describe('reposição', () => {
 
   it('a) promovida chega ao campo com peça off: reenter-after, reposição libera a vez', () => {
     // b0 (promovida) sai de 12 para 00 (campo do bottom); t0 fora; b1 off
-    const s = setup(PRESETS['jarmo-brainking'], { b0: '12', t0: null, b1: null }, 'bottom')
+    const s = setup(PRESETS['jarmo-oca'], { b0: '12', t0: null, b1: null }, 'bottom')
     piece(s, 'b0').promoted = true
     const n = applyMove(s, { kind: 'step', pieceId: 'b0', from: '12', to: '00' })
     expect(n.phase).toBe('reenter-after')
@@ -184,7 +184,7 @@ describe('reposição', () => {
 
   it('b) direito guardado sem peça off; reposição só no início do turno seguinte', () => {
     // sem peça off: b0 chega ao campo, turno passa normal e ela continua promovida
-    const s = setup(PRESETS['jarmo-brainking'], { b0: '12', t0: null, b2: '20' }, 'bottom')
+    const s = setup(PRESETS['jarmo-oca'], { b0: '12', t0: null, b2: '20' }, 'bottom')
     piece(s, 'b0').promoted = true
     const n1 = applyMove(s, { kind: 'step', pieceId: 'b0', from: '12', to: '00' })
     expect(n1.turn).toBe('top')
@@ -210,14 +210,14 @@ describe('reposição', () => {
       b0: '00', b1: null, b2: '44', b3: '31', b4: '22',
       t0: '40', t1: '41', t2: '42', t3: '43',
     }
-    const s = setup(PRESETS['jarmo-brainking'], base, 'bottom')
+    const s = setup(PRESETS['jarmo-oca'], base, 'bottom')
     piece(s, 'b0').promoted = true
     const n = applyMove(s, { kind: 'step', pieceId: 'b4', from: '22', to: '10' })
     expect(n.turn).toBe('top')
     expect(n.phase).toBe('move')
 
     // b2 sai de 44 para 32: abre casa e o direito vale na sequência do mesmo jogador
-    const s2 = setup(PRESETS['jarmo-brainking'], base, 'bottom')
+    const s2 = setup(PRESETS['jarmo-oca'], base, 'bottom')
     piece(s2, 'b0').promoted = true
     const o = applyMove(s2, { kind: 'step', pieceId: 'b2', from: '44', to: '32' })
     expect(o.phase).toBe('reenter-after')

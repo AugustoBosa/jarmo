@@ -62,7 +62,8 @@ const JARMO: RuleConfig = {
 
 export const PRESETS: Record<PresetId, RuleConfig> = {
   'jarmo-oca': { ...JARMO },
-  'jarmo-brainking': { ...JARMO },
+  // adotado pelo usuário (2026-11-28): pode não repor e manter a peça promovida (direito guardado)
+  'jarmo-brainking': { ...JARMO, reentryOptional: true },
   'jarmo-hidden': { ...JARMO, repetition: { kind: 'none' }, winnerBy: 'camp-count' },
   'jarmo-bead': { ...JARMO, repetition: { kind: 'block', moves: 1 } },
   'jarmo-ludos': {
