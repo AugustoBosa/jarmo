@@ -80,6 +80,7 @@ input[type='number'] { width: 7ch }
 :root { --ulzii: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='26' height='22'%3E%3Cg fill='none' stroke='black' stroke-width='2'%3E%3Crect x='7' y='5' width='12' height='12' transform='rotate(45 13 11)'/%3E%3Crect x='10.5' y='8.5' width='5' height='5' transform='rotate(45 13 11)'/%3E%3Cpath d='M0 11h3M23 11h3'/%3E%3C/g%3E%3C/svg%3E") }
 
 .page { padding: clamp(18px, 3vw, 40px) clamp(16px, 2.4vw, 32px) }
+@media (min-width: 861px) and (max-height: 760px) { .page { padding-block: 18px } }
 h1 { font: 400 clamp(44px, 7vw, 96px)/0.95 var(--display); letter-spacing: .02em; text-wrap: balance }
 h2 { font: 400 clamp(26px, 2.6vw, 34px)/1.1 var(--display); text-wrap: balance }
 h3 { font: 400 24px/1.15 var(--display) }
@@ -88,11 +89,13 @@ h3 { font: 400 24px/1.15 var(--display) }
 .soon { justify-self: start; font-size: 14px; font-weight: 700; padding: 2px 8px; border-radius: 999px; background: color-mix(in srgb, var(--ink-3) 25%, transparent); color: var(--ink-2) }
 
 /* HOME */
-.home { display: grid; grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr); gap: clamp(20px, 4vw, 64px); align-items: center }
+.home { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: clamp(20px, 4vw, 64px); align-items: center; justify-items: center; padding-inline: clamp(16px, 4vw, 80px) }
 .home .stage svg { max-height: calc(100vh - 170px) }
-.home h1 { font-size: clamp(44px, 6vw, 84px) }
-.home .intro { display: grid; gap: 22px; align-content: center }
-.home .doors { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin-top: 8px; max-width: 640px }
+.home h1 { font-size: clamp(44px, 6vw, max(84px, 4.4vw)) }
+.home .lead { font-size: clamp(18px, 1.15vw, 28px) }
+.home .door b { font-size: clamp(22px, 1.15vw, 30px) } .home .door span { font-size: clamp(15px, .75vw, 19px) }
+.home .intro { display: grid; gap: 22px; align-content: center; width: min(100%, max(680px, 34vw)) }
+.home .doors { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin-top: 8px }
 .door { display: grid; gap: 4px; padding: 18px 20px; border-radius: 12px; text-decoration: none; background: var(--felt-2); box-shadow: var(--chest-shadow); transition: transform .2s, box-shadow .2s }
 .door b { font: 400 22px/1.1 var(--display) }
 .door span { color: var(--ink-2); font-size: 15px }
@@ -101,7 +104,7 @@ h3 { font: 400 24px/1.15 var(--display) }
 .door.main span { color: var(--on-lacquer-2) }
 .door.main b { font-size: 30px }
 .door[aria-disabled='true'] { opacity: .6; pointer-events: none }
-.home .stage { display: grid; place-items: center }
+.home .stage { display: grid; place-items: center; width: 100% }
 .home .stage svg { width: min(100%, 78vh); height: auto }
 
 /* PREPARAÇÃO */
@@ -158,6 +161,7 @@ h3 { font: 400 24px/1.15 var(--display) }
 .player.active .orn { background: var(--teal) }
 .player .actions:empty { display: none }
 @media (min-width: 861px) and (max-height: 820px) { .player { padding: 16px 18px; gap: 4px } .player .name { font-size: 24px } .player .clock { font-size: 40px } .player .hint { font-size: 15px } }
+@media (min-width: 861px) and (max-height: 760px) { .player { padding: 12px 16px } .player .clock { font-size: 34px } .player .name { font-size: 22px } .player .btn { min-height: 40px; padding-block: 0 } .game { padding-block: 12px } }
 .board-area { position: relative; display: grid; place-items: center; min-height: 0 }
 .board-area svg { height: 100%; aspect-ratio: 700 / 744; max-width: 100%; touch-action: manipulation; filter: drop-shadow(0 16px 22px #3b221055); transition: transform .6s cubic-bezier(.2, .8, .2, 1) }
 .board-area svg.flip { transform: rotate(180deg) }
@@ -198,7 +202,7 @@ h3 { font: 400 24px/1.15 var(--display) }
 /* REGRAS */
 .read { display: grid; grid-template-columns: minmax(0, 2.4fr) minmax(260px, 1fr); gap: clamp(20px, 3vw, 48px) }
 .read article { display: grid; gap: 14px; align-content: start }
-.read section { columns: 2 320px; column-gap: clamp(24px, 3vw, 48px) }
+.read section { columns: 2 280px; column-gap: clamp(24px, 3vw, 48px) }
 .read section > * { margin-bottom: 12px }
 .read section li, .read section p { break-inside: avoid }
 .read section h2, .read section h3 { break-after: avoid }
@@ -213,10 +217,11 @@ h3 { font: 400 24px/1.15 var(--display) }
 .note { padding: 16px 18px; border-radius: 12px; background: var(--felt-2); color: var(--ink-2) }
 
 /* CONFIG */
-.config { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: clamp(20px, 4vw, 56px); align-items: start }
+.config { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); gap: clamp(20px, 4vw, 56px); align-items: start }
 .config-form { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 16px; align-content: start }
 .config-form > h1, .config-form > .lead, .config-form > .wide { grid-column: 1 / -1 }
 .config-form .chest { display: grid; gap: 6px }
+.config-form .seg { flex-wrap: nowrap } .config-form .seg label { padding: 0 12px }
 .config-preview { position: sticky; top: 20px; display: grid; gap: 12px; margin: 0 }
 .config-preview .stage { display: grid; place-items: center }
 .config-preview svg { width: min(100%, calc(100vh - 330px)); height: auto; filter: drop-shadow(0 16px 22px #3b221055); transition: transform .6s cubic-bezier(.16, 1, .3, 1) }
