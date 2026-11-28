@@ -64,9 +64,10 @@ export function gameView(): View {
     m.undo.push(before)
     m.state = applyMove(before, mv)
     selected = null
-    if (settings.sound && (mv.kind === 'step' || mv.kind === 'reenter')) {
+    if (settings.sound) {
       const promoted = mv.kind === 'step' && !before.pieces.find((p) => p.id === mv.pieceId)!.promoted && !!m.state.pieces.find((p) => p.id === mv.pieceId)!.promoted
-      playSound(mv.kind === 'step' && mv.capture ? 'capture' : 'move', promoted)
+      const kind = mv.kind === 'step' ? (mv.capture ? 'capture' : 'move') : mv.kind === 'reenter' ? 'move' : null
+      playSound(kind, promoted, !!m.state.result)
     }
     if (m.clock) {
       if (m.state.result) m.clock = pause(m.clock, performance.now())
@@ -234,7 +235,7 @@ export function gameView(): View {
       const now = performance.now()
       if (m.clock.running && !m.state.result) {
         m.clock = tick(m.clock, now)
-        if (m.clock.flagged) { m.state = timeout(m.state, m.clock.flagged); render() }
+        if (m.clock.flagged) { m.state = timeout(m.state, m.clock.flagged); if (settings.sound) playSound(null, false, true); render() }
       }
       const t = elapsed(m.clock, now)
       for (const side of ['top', 'bottom'] as Side[]) {

@@ -28,15 +28,19 @@ function bell(at: number, freq: number, vol: number) {
   o.stop(at + 0.62)
 }
 
-export function playSound(kind: 'move' | 'capture', promoted = false): void {
+// kind: som do lance (null = lance sem som, como desistir); promoted e ended tocam depois dele
+export function playSound(kind: 'move' | 'capture' | null, promoted = false, ended = false): void {
   try {
     ctx ??= new AudioContext()
     if (ctx.state === 'suspended') void ctx.resume()
-    const t = ctx.currentTime + 0.01
+    let t = ctx.currentTime + 0.01
     if (kind === 'move') knock(t, 420, 0.2)
-    else { knock(t, 240, 0.3); knock(t + 0.08, 500, 0.18) }
-    // promoção: duas notas subindo (quinta), depois do lance
-    if (promoted) { bell(t + 0.18, 330, 0.14); bell(t + 0.3, 495, 0.12) }
+    if (kind === 'capture') { knock(t, 240, 0.3); knock(t + 0.08, 500, 0.18) }
+    if (kind) t += 0.18
+    // promoção: duas notas subindo (quinta)
+    if (promoted) { bell(t, 330, 0.14); bell(t + 0.12, 495, 0.12); t += 0.5 }
+    // fim da partida: arpejo que sobe (dó, mi, sol, dó)
+    if (ended) { bell(t, 262, 0.14); bell(t + 0.16, 330, 0.13); bell(t + 0.32, 392, 0.12); bell(t + 0.48, 523, 0.1) }
   } catch {
     /* sem Web Audio: fica mudo */
   }
