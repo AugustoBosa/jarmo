@@ -64,7 +64,10 @@ export function gameView(): View {
     m.undo.push(before)
     m.state = applyMove(before, mv)
     selected = null
-    if (settings.sound && (mv.kind === 'step' || mv.kind === 'reenter')) playSound(mv.kind === 'step' && mv.capture ? 'capture' : 'move')
+    if (settings.sound && (mv.kind === 'step' || mv.kind === 'reenter')) {
+      const promoted = mv.kind === 'step' && !before.pieces.find((p) => p.id === mv.pieceId)!.promoted && !!m.state.pieces.find((p) => p.id === mv.pieceId)!.promoted
+      playSound(mv.kind === 'step' && mv.capture ? 'capture' : 'move', promoted)
+    }
     if (m.clock) {
       if (m.state.result) m.clock = pause(m.clock, performance.now())
       else if (m.state.turn !== before.turn) m.clock = press(m.clock, performance.now())
