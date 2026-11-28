@@ -6,7 +6,7 @@ import { elapsed, pause, press, start, tick } from '../clock'
 import { match, playerOf, recordResult, startGame } from '../match'
 import { loadSettings } from '../settings'
 import { createBoard, type Target } from './board'
-import { playSound } from './sound'
+import { playSound, playTick } from './sound'
 import { moveRows, resultText } from '../engine/notation'
 import type { View } from '../main'
 
@@ -56,6 +56,7 @@ export function gameView(): View {
   area.append(board.svg)
   let selected: string | null = null
   let raf = 0
+  let lastTick = 0
 
   const panels = { top: main.querySelector<HTMLElement>('.player.top')!, bottom: main.querySelector<HTMLElement>('.player.bottom')! }
 
@@ -238,6 +239,11 @@ export function gameView(): View {
         if (m.clock.flagged) { m.state = timeout(m.state, m.clock.flagged); if (settings.sound) playSound(null, false, true); render() }
       }
       const t = elapsed(m.clock, now)
+      // tique a cada segundo nos últimos 10 s de quem está jogando
+      const run = m.clock.running
+      const sec = run && !m.state.result ? Math.ceil(t[run] / 1000) : 0
+      if (sec > 0 && sec <= 10 && sec !== lastTick && settings.sound) playTick(sec)
+      lastTick = sec
       for (const side of ['top', 'bottom'] as Side[]) {
         const e = main.querySelector<HTMLElement>(`[data-clock="${side}"]`)
         if (e) { e.textContent = fmt(t[side]); e.classList.toggle('low', t[side] < 20000) }

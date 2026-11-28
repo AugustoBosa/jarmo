@@ -45,3 +45,14 @@ export function playSound(kind: 'move' | 'capture' | null, promoted = false, end
     /* sem Web Audio: fica mudo */
   }
 }
+
+// tique do relógio nos últimos segundos: batida curta e baixa; mais forte nos 5 finais
+export function playTick(sec: number): void {
+  try {
+    ctx ??= new AudioContext()
+    if (ctx.state === 'suspended') void ctx.resume()
+    knock(ctx.currentTime + 0.01, sec <= 5 ? 620 : 520, sec <= 5 ? 0.14 : 0.08)
+  } catch {
+    /* sem Web Audio: fica mudo */
+  }
+}
