@@ -3,3 +3,11 @@ dist/
 graphify-out/
 .claude/worktrees/
 
+
+# material de terceiros: fica só local (não redistribuir)
+docs/ref/
+docs/img/board.png
+docs/img/jasir-board.png
+docs/img/states.png
+docs/img/ludosofia-pagina.png
+docs/data/ludosofia-raw.json
