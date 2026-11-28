@@ -2,7 +2,7 @@
 
 Projeto: site estático (Vite + TypeScript) com o jogo de tabuleiro **Jarmo** e a variante **Jazir (Jasir)** em 2D, vista de cima, para 2 humanos no mesmo PC (ou 1 pessoa controlando os dois lados). Bots ficam para a fase 2.
 
-> Pesquisa feita em 2026-11-27. **Nenhum código foi escrito ainda.** Esta wiki existe para guiar a implementação numa outra sessão.
+> Pesquisa feita em 2026-11-27. Fases 1 e 2 implementadas depois; o estado atual está em [14](14-estado-fase2.md).
 
 ## Mapa
 
@@ -20,6 +20,8 @@ Projeto: site estático (Vite + TypeScript) com o jogo de tabuleiro **Jarmo** e 
 | [10 Roadmap](10-roadmap.md) | Ordem de trabalho, fase 1 (humanos) e fase 2 (bots) |
 | [11 Plano de execução](11-plano-de-execucao.md) | **Comece por aqui na próxima sessão**: decisões, presets, passos |
 | [12 Regras do projeto](12-regras-do-projeto.md) | graphify+Haiku por commit, i18n (modelo dog_chair), ordem das fases, bots com página própria |
+| [13 Plano da fase 1](13-plano-fase1.md) | Plano executado da fase 1 |
+| [14 Estado da fase 2](14-estado-fase2.md) | **Handoff atual (2026-11-28)**: o que está pronto, sons, como testar, cuidados |
 | [99 Lacunas e dúvidas](99-lacunas-e-duvidas.md) | Decisões do usuário e o que NÃO foi confirmado |
 
 ## Decisões do usuário (já fechadas)

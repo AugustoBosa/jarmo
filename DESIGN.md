@@ -218,9 +218,10 @@ Paleta quente de tenda: feltro e madeira neutros, laca vermelha, um azul de faix
 
 App de tela cheia em grade de três linhas: viga (mín. 64px), faixa khadag (12px), conteúdo. Margem lateral clamp(16px, 2.4vw, 32px) em tudo.
 
-- **Partida:** três colunas `minmax(200px,1fr) | min(800px, 100vh − 96px) | minmax(260px,1fr)`, altura da viewport; o tabuleiro ocupa a altura útil. Os baús de jogador ficam empilhados na coluna lateral com o histórico.
-- **Home, preparação, regras:** duas colunas iguais (gap até 64px); o painel lateral fica `sticky` no topo.
-- **Celular (≤ 860px):** uma coluna. Na partida: tabuleiro em cima (até 62vh), barra de ações em laca, os dois baús lado a lado compactos, histórico com rolagem até 40vh. A navegação da viga quebra linha. Em ≤ 480px as portas da home viram uma coluna.
+- **Regra geral:** toda tela usa a largura toda e cabe sem rolar no desktop (medido de 1024×768 a 2560×1440). Em duas colunas, cada bloco fica centrado na sua metade. Telas baixas (altura ≤ 820px e ≤ 760px) compactam baús, relógio e interruptores.
+- **Partida:** três colunas `minmax(220px,.8fr) | auto | minmax(300px,1.2fr)` (histórico, tabuleiro, baús), travada na altura da viewport; o tabuleiro ocupa a altura útil (`aspect-ratio: 700/744`). Os baús são empilhados e crescem pelo conteúdo; o relógio fica na linha do nome.
+- **Home, preparação, regras, configurações:** duas colunas (regras em colunas de texto de 280px); o painel lateral fica `sticky` no topo.
+- **Celular (≤ 860px):** viga numa linha (sem o link Início). Na partida: baú de cima, tabuleiro, baú de baixo (trocam ao girar), barra de ações numa linha, lances. Baús em faixa com o relógio à direita. Portas da home em duas colunas; botão Começar fixo no rodapé; prévia das configurações logo abaixo do título.
 - Ritmo de espaçamento: 6 / 12 / 22 / 26px.
 
 ## Elevation & Depth
@@ -270,7 +271,10 @@ Robustos e honestos: contorno quando secundários, cheios quando primários.
 - **Style:** faixa em laca com a marca em Marcellus SC 32px, links em 700 pêssego; hover com véu branco 10%; atual em laca funda. À direita, a coroa toono com o progresso da série e o placar. No celular os nomes somem e a viga quebra linha.
 
 ### Tabuleiro da Mitra
-Placa MDF com borda mais escura, linhas de 2.6px em "queimado" (tracejadas 8/8 nas ligações exclusivas do Jazir), casas como furos circulares com aro, coordenadas a–e / 1–5 na borda. Peças são cilindros: tampo na cor da peça, lateral mais escura; a coroa de promoção aparece em escala. Seleção, alvos (círculo cheio que surge com `pop` .25s), alvo de captura (aro tracejado) e último lance usam teal. A peça desliza .38s `cubic-bezier(.2,.8,.2,1)`; virar o tabuleiro gira .6s.
+Placa MDF com borda mais escura, linhas de 2.6px em "queimado" (tracejadas 8/8 nas ligações exclusivas do Jazir), casas como furos circulares com aro, coordenadas a–e / 1–5 na borda. Peças são cilindros: tampo na cor da peça, lateral mais escura; a coroa de promoção aparece em escala. Seleção, alvos (círculo cheio que surge com `pop` .25s), alvo de captura (aro tracejado) e último lance usam teal. A peça desliza .38s `cubic-bezier(.2,.8,.2,1)`; virar o tabuleiro gira .6s. Ao arrastar, a peça "levanta": sobe 12px, cresce 14% e a sombra se afasta (.2s); solta fora de um destino, volta ao lugar.
+
+### Sons
+Sintetizados com Web Audio em `src/ui/sound.ts`: batidas de madeira (lances) e sinos suaves (promoção, começo e fim), tom grave e volume baixo, desligáveis em Configurações. Lista fechada; ver [docs/14](docs/14-estado-fase2.md).
 
 ### Portas da home
 Tampas de baú em grade de duas colunas: título Marcellus 22px, descrição 15px ink-2; a porta principal ocupa a linha inteira em laca com título de 30px. Hover sobe 2px.

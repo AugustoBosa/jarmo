@@ -2,6 +2,8 @@
 
 [← índice](index.md) · Arquitetura: [09](09-arquitetura.md) · Roadmap: [10](10-roadmap.md) · Decisões: [99](99-lacunas-e-duvidas.md)
 
+> **Atualização 2026-11-28:** fase 2 (visual) em andamento e publicada; o estado atual e o handoff estão em [14](14-estado-fase2.md).
+>
 > **Atualização 2026-11-27 (noite):** fase 1 implementada (motor em `src/engine/`, UI mínima em `play.html`); ver [13](13-plano-fase1.md). Aguarda a validação do usuário.
 >
 > Estado em 2026-11-27: **pesquisa e decisões fechadas; nenhum código criado.** Esta página é o ponto de partida. Leia nesta ordem: [index](index.md) → [04](04-variacoes.md) → [05](05-jasir-jazir.md) → [06](06-tabuleiro.md) → [99](99-lacunas-e-duvidas.md) → esta.
