@@ -182,7 +182,7 @@ describe('reposição', () => {
     expect(r.history.at(-1)?.move).toEqual({ kind: 'reenter', pieceId: 'b1', to: '40' })
   })
 
-  it('b) direito guardado sem peça off; reposição só no início do turno seguinte', () => {
+  it('b) direito guardado sem peça off; reposição no fim do próximo turno do dono, depois do lance', () => {
     // sem peça off: b0 chega ao campo, turno passa normal e ela continua promovida
     const s = setup(PRESETS['jarmo-oca'], { b0: '12', t0: null, b2: '20' }, 'bottom')
     piece(s, 'b0').promoted = true
@@ -191,17 +191,21 @@ describe('reposição', () => {
     expect(n1.phase).toBe('move')
     expect(piece(n1, 'b0').promoted).toBe(true)
 
-    // top captura b2 (fica off): no início do turno do bottom, há reposição
+    // top captura b2 (fica off): o turno do bottom começa normal, com lance
     const n2 = applyMove(n1, { kind: 'step', pieceId: 't1', from: '01', to: '20', capture: 'b2' })
     expect(n2.turn).toBe('bottom')
-    expect(n2.phase).toBe('reenter-before')
-    // 40 livre e 42 livre (b2 saiu)
-    expect(reenterTo(n2)).toEqual(['reenter:b2>40', 'reenter:b2>42'])
+    expect(n2.phase).toBe('move')
+    expect(legalMoves(n2).some((m) => m.kind === 'reenter')).toBe(false)
 
-    const n3 = applyMove(n2, { kind: 'reenter', pieceId: 'b2', to: '42' })
-    expect(n3.phase).toBe('move')
+    // depois do lance do bottom, vem a reposição (fim do turno)
+    const step = legalMoves(n2).find((m) => m.kind === 'step' && m.to !== '40' && m.to !== '42')!
+    const n3 = applyMove(n2, step)
+    expect(n3.phase).toBe('reenter-after')
     expect(n3.turn).toBe('bottom')
-    expect(piece(n3, 'b0').promoted).toBe(false)
+    const r = reenterTo(n3)[0].split('>')[1]
+    const n4 = applyMove(n3, { kind: 'reenter', pieceId: 'b2', to: r })
+    expect(n4.turn).toBe('top')
+    expect(piece(n4, 'b0').promoted).toBe(false)
   })
 
   it('c) sem casa livre não repõe; abrindo casa com lance próprio, repõe logo após o lance', () => {

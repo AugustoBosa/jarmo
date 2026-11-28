@@ -3,7 +3,7 @@ import { type Side, type NodeId, NODES, neighbors, rowOf, campRow, homeRow, oppo
 
 export type PieceStatus = 'board' | 'off' | 'dead' // 'off' = capturada, pode voltar; 'dead' = nunca volta
 export interface Piece { id: string; owner: Side; at: NodeId | null; status: PieceStatus; promoted: boolean }
-export type Phase = 'move' | 'reenter-before' | 'reenter-after'
+export type Phase = 'move' | 'reenter-after' // reposição só no fim do turno, depois do lance
 export type Move =
   | { kind: 'step'; pieceId: string; from: NodeId; to: NodeId; capture?: string } // capture = id da peça capturada
   | { kind: 'reenter'; pieceId: string; to: NodeId }
@@ -157,7 +157,7 @@ function endTurn(s: GameState): void {
   if (allInCamp(s, s.turn)) return finish(s, 'all-in-camp', { ender: s.turn })
   s.turn = opponent(s.turn)
   if (allInCamp(s, s.turn)) return finish(s, 'all-in-camp', { ender: s.turn })
-  s.phase = canReenter(s, s.turn) ? 'reenter-before' : 'move'
+  s.phase = 'move'
 }
 
 export function applyMove(s: GameState, m: Move): GameState {
@@ -200,8 +200,7 @@ export function applyMove(s: GameState, m: Move): GameState {
       const spent = next.pieces.find((p) => p.owner === side && p.promoted && isStuck(p))!
       spent.promoted = false
       if (!canReenter(next, side)) {
-        if (s.phase === 'reenter-after') endTurn(next)
-        else next.phase = 'move'
+        endTurn(next)
       }
     } else {
       endTurn(next)
@@ -210,8 +209,7 @@ export function applyMove(s: GameState, m: Move): GameState {
     finish(next, 'loser-ended')
   } else {
     // skip-reentry
-    if (s.phase === 'reenter-after') endTurn(next)
-    else next.phase = 'move'
+    endTurn(next)
   }
   // Quem vai jogar (mesmo sem trocar a vez, ao sair da reposição) precisa ter lance
   if (next.result === null && legalMoves(next).length === 0) finish(next, 'no-moves', { stuck: next.turn })

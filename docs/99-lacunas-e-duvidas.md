@@ -19,6 +19,7 @@ O que **não** foi confirmado. Resolver antes (ou durante) a implementação.
 | — | Repetição por peça: conta os lances seguidos do jogador que são vai-e-volta da mesma peça na mesma aresta. **Adotado (2026-11-28): o 5º lance de vai-e-volta é bloqueado** (regra BrainKing; vale também nos presets ocastudios). BEAD = 1 (não volta logo) e LUDOS (encerra quando os dois chegam a 4) ficam só nos presets deles | presets |
 | — | **Regra padrão do jogo (2026-11-28):** Jarmo = BrainKing/Ludosofia (`jarmo-brainking`), Jazir = ocastudios (`jasir-oca`). A tela mostra só esses dois; os outros presets ficam no motor para os bots compararem. Quem começa: sorteio por padrão, com opção de escolher o jogador | todos |
 | — | **Reposição opcional no Jarmo padrão (2026-11-28):** o jogador pode não repor e manter a peça promovida; o direito fica guardado e é oferecido de novo nos turnos seguintes | Jarmo |
+| — | **Reposição sempre no fim do turno, depois do lance (2026-11-28):** dispara assim que a promovida chega à última fileira (se houver peça fora); com direito guardado, é oferecida no fim de cada turno seguinte do dono. Nunca no início do turno | Jarmo |
 | — | Girar tabuleiro: **opção no painel, padrão desligada** | UI |
 | — | Hospedagem: **GitHub Pages** (não publicar sem pedir) | deploy |
 | — | Tema: **estepe mongol, épico** ([08](08-design-visual.md)) | UI |
