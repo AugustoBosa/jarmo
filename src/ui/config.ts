@@ -33,6 +33,7 @@ export function configView(): View {
         <h2>${tr('Tabuleiro', 'Board')}</h2>
         <label class="switch"><span>${tr('Mostrar destinos ao escolher uma peça', 'Show destinations when a piece is picked')}</span><input type="checkbox" name="showTargets"${s.showTargets ? ' checked' : ''}></label>
         <label class="switch"><span>${tr('Girar o tabuleiro para quem está na vez', 'Turn the board toward the player to move')}<br><small class="meta">${tr('Útil com o celular deitado na mesa entre os dois.', 'Handy with the phone flat between both players.')}</small></span><input type="checkbox" name="rotate"${s.rotate ? ' checked' : ''}></label>
+        <label class="switch"><span>${tr('Sons das peças ao mover e capturar', 'Piece sounds on moves and captures')}</span><input type="checkbox" name="sound"${s.sound ? ' checked' : ''}></label>
       </section>
       <section class="chest wide">
         <h2>${tr('Idioma', 'Language')}</h2>
@@ -64,6 +65,7 @@ export function configView(): View {
       motion: f('motion').checked,
       showTargets: f('showTargets').checked,
       rotate: f('rotate').checked,
+      sound: f('sound').checked,
     }
     saveSettings(next)
     preview(next)

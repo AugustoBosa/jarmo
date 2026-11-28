@@ -6,6 +6,7 @@ import { elapsed, pause, press, start, tick } from '../clock'
 import { match, playerOf, recordResult, startGame } from '../match'
 import { loadSettings } from '../settings'
 import { createBoard, type Target } from './board'
+import { playSound } from './sound'
 import { moveRows, resultText } from '../engine/notation'
 import type { View } from '../main'
 
@@ -63,6 +64,7 @@ export function gameView(): View {
     m.undo.push(before)
     m.state = applyMove(before, mv)
     selected = null
+    if (settings.sound && (mv.kind === 'step' || mv.kind === 'reenter')) playSound(mv.kind === 'step' && mv.capture ? 'capture' : 'move')
     if (m.clock) {
       if (m.state.result) m.clock = pause(m.clock, performance.now())
       else if (m.state.turn !== before.turn) m.clock = press(m.clock, performance.now())
