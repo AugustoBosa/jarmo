@@ -39,6 +39,7 @@ Parte do repo, com **página dedicada ao desenvolvimento e treinamento** ([12](1
 - Sequência: aleatório → heurísticas → minimax/alfa-beta → MCTS → aprendizado por reforço/self-play.
 - Página `/bots`: bot vs bot em lote, bot vs humano, estatísticas, **comparar presets** (equilíbrio das regras), treino e ajuste; modelos/avaliações persistidos em arquivo.
 - Cuidar da assimetria do tabuleiro (jogar dos dois lados).
+- **Barra de força da posição** para cada jogador, ao lado do tabuleiro, quando houver bot (pedido do usuário, 2026-11-28). O layout da partida já reserva o espaço entre o tabuleiro e os baús.
 
 ## Ideias futuras
 

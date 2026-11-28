@@ -6,18 +6,10 @@ import { elapsed, pause, press, start, tick } from '../clock'
 import { match, playerOf, recordResult, startGame } from '../match'
 import { loadSettings } from '../settings'
 import { createBoard, type Target } from './board'
+import { moveRows, resultText } from '../engine/notation'
 import type { View } from '../main'
 
 const sideLabel = (s: Side) => (s === 'top' ? tr('Cima', 'Top') : tr('Baixo', 'Bottom'))
-function moveText(mv: Move): string {
-  switch (mv.kind) {
-    case 'step': return `${mv.from}${mv.capture ? '×' : '→'}${mv.to}`
-    case 'reenter': return tr('repõe {n}', 're-enters {n}', { n: mv.to })
-    case 'skip-reentry': return tr('não repõe', 'skips')
-    case 'end-game': return tr('encerra', 'ends')
-    case 'resign': return tr('desiste', 'resigns')
-  }
-}
 const half = (n: number) => (n % 1 ? `${Math.floor(n) || ''}½` : String(n))
 const fmt = (ms: number) => {
   const s = Math.ceil(ms / 1000)
@@ -46,10 +38,13 @@ export function gameView(): View {
   const settings = loadSettings()
   main.className = 'game'
   main.innerHTML = `
-    <section class="chest player top" data-side="top"></section>
+    <aside class="chest history"><h3>${tr('Lances', 'Moves')}</h3><div class="scroll"><table class="moves-table"></table></div></aside>
     <div class="board-area"></div>
-    <section class="chest player bottom right" data-side="bottom"></section>
-    <p class="mobile-hint" aria-live="polite"></p>
+    <div class="players">
+      <section class="chest player top" data-side="top"></section>
+      <section class="chest player bottom" data-side="bottom"></section>
+    </div>
+    <div class="actbar" aria-live="polite"></div>
     <dialog><h3>${tr('Desistir desta partida?', 'Resign this game?')}</h3><p class="meta"></p>
       <form method="dialog" class="actions"><button class="btn" value="no">${tr('Continuar jogando', 'Keep playing')}</button><button class="btn primary" value="yes">${tr('Desistir', 'Resign')}</button></form></dialog>`
   const slot = document.createElement('div')
@@ -110,27 +105,41 @@ export function gameView(): View {
         ? tr('Mova uma peça ou reponha uma peça fora (gasta a vez).', 'Move a piece or re-enter one (costs the turn).')
         : selected ? tr('Toque um destino marcado.', 'Tap a marked destination.') : tr('Toque uma peça sua.', 'Tap one of your pieces.')
     el.innerHTML = `
-      <span class="turn">${tr('Sua vez', 'Your turn')}</span>
       <div class="name"><i></i>${m.config.names[p]}</div>
-      <p class="meta">${sideLabel(side)}${first ? ' · ' + tr('começou', 'started') : ''}</p>
+      <p class="meta">${sideLabel(side)}${first ? ' · ' + tr('começou', 'started') : ''}${active ? ` · <b>${tr('sua vez', 'your turn')}</b>` : ''}</p>
       ${m.clock ? `<div class="clock" data-clock="${side}">--:--</div>` : ''}
       <div class="orn"></div>
       <p class="stats"><span>${tr('no campo inimigo: {n}', 'in enemy camp: {n}', { n: campCount(s, side) })}</span><span>${tr('pontos: {n}', 'points: {n}', { n: score(s)[side] })}</span></p>
       <div class="off" aria-label="${tr('{n} fora, {d} mortas', '{n} off, {d} dead', { n: off, d: dead })}">${'<i></i>'.repeat(off)}${'<i class="dead"></i>'.repeat(dead)}</div>
       <p class="meta">${off ? tr('{n} fora do tabuleiro', '{n} off the board', { n: off }) : ''}${dead ? ' · ' + tr('{n} fora do jogo', '{n} out of the game', { n: dead }) : ''}</p>
-      <ol class="moves" aria-label="${tr('Lances', 'Moves')}">${s.history.filter((h) => h.side === side).slice(-8).map((h) => `<li>${moveText(h.move)}</li>`).join('')}</ol>
       <p class="hint">${hint}</p>
       <div class="actions"></div>`
-    const actions = el.querySelector('.actions')!
     if (!active) return
+    const bar = main.querySelector('.actbar')!
+    bar.innerHTML = `<span>${hint}</span><div class="actions"></div>`
+    const targets = [el.querySelector('.actions')!, bar.querySelector('.actions')!]
     const btn = (label: string, cls: string, fn: () => void, disabled = false) => {
-      const b = document.createElement('button'); b.className = 'btn ' + cls; b.textContent = label; b.disabled = disabled; b.addEventListener('click', fn); actions.append(b)
+      for (const actions of targets) { const b = document.createElement('button'); b.className = 'btn ' + cls; b.textContent = label; b.disabled = disabled; b.addEventListener('click', fn); actions.append(b) }
     }
     if (moves.some((x) => x.kind === 'skip-reentry')) btn(tr('Não repor', 'Skip re-entry'), 'lacquer', () => act({ kind: 'skip-reentry' }))
     if (!m.clock) btn(tr('Desfazer', 'Undo'), '', () => { m.state = m.undo.pop()!; selected = null; render() }, !m.undo.length)
     if (moves.some((x) => x.kind === 'end-game')) btn(tr('Encerrar partida', 'End game'), '', () => act({ kind: 'end-game' }))
     btn(tr('Desistir', 'Resign'), 'lacquer', resign)
-    main.querySelector('.mobile-hint')!.textContent = hint
+  }
+
+  function history(s: GameState) {
+    const rows = moveRows(s)
+    const firstSide: Side = s.history[0]?.side ?? s.turn
+    const head = (side: Side) => `<th><span class="dotc ${side}"></span>${m.config.names[playerOf(side)]}</th>`
+    const cell = (texts: string[], last: boolean) => `<td${last ? ' class="now"' : ''}>${texts.join(' ')}</td>`
+    const lastRow = rows.length - 1
+    const lastInSecond = rows.length > 0 && rows[lastRow].second.length > 0
+    const body = rows.map((r, i) => `<tr><td class="n">${r.n}.</td>${cell(r.first, i === lastRow && !lastInSecond)}${cell(r.second, i === lastRow && lastInSecond)}</tr>`).join('')
+    const res = s.result ? `<tr><td></td><td colspan="2" class="res">${resultText(s.result)}</td></tr>` : ''
+    const table = main.querySelector('.moves-table')!
+    table.innerHTML = `<thead><tr><th></th>${head(firstSide)}${head(opponent(firstSide))}</tr></thead><tbody>${body || `<tr><td></td><td colspan="2" class="empty">${tr('Nenhum lance ainda.', 'No moves yet.')}</td></tr>`}${res}</tbody>`
+    const sc = main.querySelector('.history .scroll')!
+    sc.scrollTop = sc.scrollHeight
   }
 
   function seriesSlot() {
@@ -149,12 +158,13 @@ export function gameView(): View {
     const spokes = n > 1 ? Array.from({ length: n }, (_, i) => { const a = (i / n) * 2 * Math.PI - Math.PI / 2; return `<path d="M${c} ${c}L${c + r * Math.cos(a)} ${c + r * Math.sin(a)}" stroke="var(--on-lacquer)" stroke-width="2"/>` }).join('') : ''
     slot.innerHTML = `<svg class="toono" viewBox="0 0 44 44" aria-hidden="true">${sectors}${spokes}<circle cx="${c}" cy="${c}" r="${r}" fill="none" stroke="var(--on-lacquer)" stroke-width="3"/></svg>
       <span>${tr('Partida {i} de {n}', 'Game {i} of {n}', { i: cur, n })}</span>
-      <span><span class="names">${m.config.names.A} </span><b class="score-a">${half(t.A.score)}</b> · <b class="score-b">${half(t.B.score)}</b><span class="names"> ${m.config.names.B}</span></span>
+      <span><span class="names">${m.config.names.A} </span><span class="ini">A </span><b class="score-a">${half(t.A.score)}</b> · <b class="score-b">${half(t.B.score)}</b><span class="names"> ${m.config.names.B}</span><span class="ini"> B</span></span>
       <small>${tr('pontos {a} · {b}', 'points {a} · {b}', { a: t.A.points, b: t.B.points })}</small>`
   }
 
   function overlay(s: GameState) {
     area.querySelector('.over')?.remove()
+    if (s.result) main.querySelector('.actbar')!.replaceChildren()
     if (!s.result) return
     recordResult()
     const r = s.result
@@ -206,6 +216,7 @@ export function gameView(): View {
     })
     panel('top', s)
     panel('bottom', s)
+    history(s)
     seriesSlot()
     overlay(s)
   }

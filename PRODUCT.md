@@ -26,6 +26,8 @@ Jogar Jarmo e a variante Jazir no navegador, com as regras certas, e entender de
 - Configuração só antes da partida: regra (Jarmo ou Jazir), quantidade de partidas (1, 2, 4 padrão, 8), quem começa (aleatório ou escolhido), relógio opcional (sem relógio, 3+2, 5+3, 10+5, 15+10, personalizado).
 - Série equilibrada: a cada 4 partidas cada jogador joga cada lado como primeiro e como segundo. Placar 1 por vitória, ½ por empate; desempate pelo total de pontos das partidas.
 - Durante a partida: mover, capturar, repor (opcional no Jarmo, sempre no fim do turno), desfazer, desistir.
+- Histórico de lances sempre visível, em notação estilo xadrez: colunas a–e, fileiras 1–5 de baixo para cima; `b1-a3`, captura `b1xa3`, reposição `@c1`, não repor `—`; resultado `1-0` / `0-1` / `½-½` (Baixo primeiro). Coordenadas desenhadas na borda do tabuleiro.
+- Fase de bots: barra de força da posição para cada jogador ao lado do tabuleiro (avaliação do bot).
 
 ## Capabilities and Constraints
 

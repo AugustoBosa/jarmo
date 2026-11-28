@@ -28,8 +28,9 @@
 html, body { height: 100% }
 body { font: 500 17px/1.45 var(--ui); color: var(--ink); background: var(--felt); -webkit-font-smoothing: antialiased }
 /* treliça khana da parede da ger */
-body::before { content: ''; position: fixed; inset: 0; z-index: -1; pointer-events: none; opacity: var(--lattice-a);
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='56' height='56'%3E%3Cpath d='M0 0L56 56M56 0L0 56' stroke='%23b98a52' stroke-width='3'/%3E%3C/svg%3E") }
+body::before { content: ''; position: fixed; inset: 0; z-index: -1; pointer-events: none; opacity: var(--lattice-a); background: var(--lattice);
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='56' height='56'%3E%3Cpath d='M0 0L56 56M56 0L0 56' stroke='black' stroke-width='3'/%3E%3C/svg%3E");
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='56' height='56'%3E%3Cpath d='M0 0L56 56M56 0L0 56' stroke='black' stroke-width='3'/%3E%3C/svg%3E") }
 ::selection { background: var(--khadag); color: #fff }
 :focus-visible { outline: 3px solid var(--hl); outline-offset: 3px; border-radius: 6px }
 a { color: inherit; text-underline-offset: 3px }
@@ -106,6 +107,7 @@ h3 { font: 400 24px/1.15 var(--display) }
 .setup .names { display: grid; grid-template-columns: 1fr 1fr; gap: 12px }
 .setup .names label { display: grid; gap: 6px; font-weight: 700 }
 .setup aside { position: sticky; top: 20px; display: grid; gap: 16px }
+.setup .form-end { display: none }
 .schedule { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums }
 .schedule th, .schedule td { text-align: left; padding: 10px 8px; border-bottom: 2px solid color-mix(in srgb, var(--ink-3) 30%, transparent) }
 .schedule th { font-weight: 700; color: var(--ink-2) }
@@ -116,7 +118,17 @@ h3 { font: 400 24px/1.15 var(--display) }
 .custom-clock label { display: flex; gap: 8px; align-items: center; font-weight: 700 }
 
 /* PARTIDA */
-.game { display: grid; grid-template-columns: minmax(240px, 1fr) minmax(0, min(860px, calc(100vh - 92px))) minmax(240px, 1fr); gap: clamp(14px, 2vw, 28px); padding: 18px clamp(16px, 2.4vw, 32px); min-height: 0; height: calc(100vh - 76px) }
+.game { display: grid; grid-template-columns: minmax(200px, 1fr) minmax(0, min(800px, calc(100vh - 96px))) minmax(260px, 1fr); gap: clamp(14px, 2vw, 28px); padding: 18px clamp(16px, 2.4vw, 32px); min-height: 0; height: calc(100vh - 76px) }
+.players { display: grid; grid-template-rows: 1fr 1fr; gap: 14px; min-height: 0 }
+.history { display: flex; flex-direction: column; gap: 10px; min-height: 0 }
+.history .scroll { overflow: auto; min-height: 0; margin: 0 -8px; padding: 0 8px }
+.moves-table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; font-size: 16px }
+.moves-table th { text-align: left; font-weight: 700; color: var(--ink-2); padding: 6px 4px; position: sticky; top: 0; background: var(--felt-2) }
+.moves-table td { padding: 5px 4px; border-bottom: 1px solid color-mix(in srgb, var(--ink-3) 25%, transparent); font-weight: 700 }
+.moves-table td.n { color: var(--ink-3); width: 3ch; font-weight: 500 }
+.moves-table td.now { background: color-mix(in srgb, var(--hl) 22%, transparent); border-radius: 6px }
+.moves-table .res, .moves-table .empty { color: var(--ink-2); font-weight: 500 }
+.moves-table .res { font-weight: 800; color: var(--ink) }
 .player { overflow: hidden; display: flex; flex-direction: column; gap: 8px; min-height: 0; transition: background .35s, color .35s }
 .player .name { font: 400 30px/1.05 var(--display); display: flex; align-items: center; gap: 10px }
 .player .name i { width: 18px; height: 18px; border-radius: 50%; flex: none }
@@ -129,23 +141,13 @@ h3 { font: 400 24px/1.15 var(--display) }
 .player .off i { width: 24px; height: 24px; border-radius: 50%; box-shadow: inset 0 -5px 0 #0003 }
 .player.top .off i { background: var(--red) } .player.bottom .off i { background: var(--yellow) }
 .player .off i.dead { opacity: .3 }
-.player .turn { align-self: flex-start; font-weight: 800; padding: 4px 12px; border-radius: 999px; background: var(--on-lacquer); color: var(--lacquer); visibility: hidden }
 .player .orn { align-self: stretch }
-.player .moves { display: flex; flex-wrap: wrap; gap: 4px 12px; font-variant-numeric: tabular-nums; color: var(--ink-2); font-size: 15px; list-style: none; padding: 0 }
-.player.right .moves { justify-content: flex-end }
-.player.active .moves { color: var(--on-lacquer-2) }
-.player .moves li:last-child { font-weight: 800; color: inherit }
-.player .hint { margin-top: auto; max-width: 34ch }
+.player .hint { margin-top: auto; max-width: 40ch }
 .player .actions { display: flex; flex-wrap: wrap; gap: 8px }
 .player.active { background: var(--lacquer); color: var(--on-lacquer) }
 .player.active .meta, .player.active .stats { color: var(--on-lacquer-2) }
 .player.active .clock { color: var(--on-lacquer) }
-.player.active .turn { visibility: visible }
 .player.active .orn { background: var(--teal) }
-.player.right { text-align: right; align-items: flex-end }
-.player.right .name { flex-direction: row-reverse }
-.player.right .turn { align-self: flex-end }
-.player.right .actions { justify-content: flex-end }
 .player .actions:empty { display: none }
 .board-area { position: relative; display: grid; place-items: center; min-height: 0 }
 .board-area svg { width: 100%; height: 100%; max-height: calc(100vh - 110px); touch-action: manipulation; filter: drop-shadow(0 16px 22px #3b221055); transition: transform .6s cubic-bezier(.2, .8, .2, 1) }
@@ -161,15 +163,16 @@ h3 { font: 400 24px/1.15 var(--display) }
 .plate { fill: var(--mdf) } .plate-edge { fill: none; stroke: var(--mdf-edge); stroke-width: 10 }
 .frame { fill: none; stroke: var(--burn); stroke-width: 2.5 }
 .orn-svg { fill: none; stroke: var(--burn); stroke-width: 1.6 }
+.coord { fill: var(--burn); font: 800 17px var(--ui); text-anchor: middle; dominant-baseline: middle; opacity: .75 }
 .edge { stroke: var(--burn); stroke-width: 2.6; stroke-linecap: round }
 .edge.jasir { stroke-dasharray: 8 8 }
 .edge.route { stroke: var(--hl); stroke-width: 8; opacity: 0; transition: opacity .2s }
 .edge.route.on { opacity: 1 }
 .hole { fill: var(--mdf) } .rim { fill: none; stroke: var(--burn); stroke-width: 2.6 }
-.node.last .rim { stroke: var(--hl); stroke-width: 4.5; stroke-dasharray: 6 6 }
+.node.last .rim { stroke: var(--hl); stroke-width: 5 }
 .hit { fill: transparent; cursor: pointer }
 .piece { transition: transform .38s cubic-bezier(.2, .8, .2, 1), opacity .3s }
-.piece .side { } .piece.top .side { fill: var(--red-side) } .piece.bottom .side { fill: var(--yellow-side) }
+.piece.top .side { fill: var(--red-side) } .piece.bottom .side { fill: var(--yellow-side) }
 .piece .body { stroke-width: 2; transition: stroke .2s }
 .piece.top .body { fill: var(--red); stroke: var(--red-side) } .piece.bottom .body { fill: var(--yellow); stroke: var(--yellow-side) }
 .piece .crown { fill: none; stroke: #0006; stroke-width: 3; transform-box: fill-box; transform-origin: center; transition: transform .35s cubic-bezier(.16, 1, .3, 1), opacity .3s }
@@ -195,7 +198,7 @@ h3 { font: 400 24px/1.15 var(--display) }
 /* CONFIG */
 .config { max-width: 760px; display: grid; gap: 14px }
 
-dialog { border: 0; border-radius: 16px; padding: 26px; background: var(--felt-2); color: var(--ink); box-shadow: 0 30px 80px #0008; max-width: 420px }
+dialog { margin: auto; border: 0; border-radius: 16px; padding: 26px; background: var(--felt-2); color: var(--ink); box-shadow: 0 30px 80px #0008; max-width: 420px }
 dialog::backdrop { background: #0007 }
 dialog .actions { display: flex; gap: 10px; justify-content: flex-end; margin-top: 18px }
 
@@ -205,25 +208,30 @@ dialog .actions { display: flex; gap: 10px; justify-content: flex-end; margin-to
   .brand { font-size: 26px }
   .beam nav a { padding: 7px 9px }
   .beam .slot { width: 100%; margin-left: 0; gap: 10px; font-size: 15px }
-  .beam .slot .names, .beam .slot small { display: none }
+  .beam .slot .names { display: none }
   .toono { width: 34px; height: 34px }
-  .player .moves { display: none }
   .home, .setup, .read { grid-template-columns: 1fr }
   .home { min-height: 0 }
   .home .stage { order: -1 } .home .stage svg { width: min(100%, 52vh) }
   .setup aside, .read aside { position: static }
-  .game { grid-template-columns: 1fr 1fr; grid-template-rows: auto auto auto; height: auto; padding: 10px 12px 16px; gap: 10px }
-  .board-area { grid-column: 1 / -1; grid-row: 1 }
+  .game { grid-template-columns: 1fr; height: auto; padding: 10px 12px 16px; gap: 10px }
+  .board-area { grid-row: 1 }
+  .players { grid-template-columns: 1fr 1fr; grid-template-rows: auto; gap: 10px }
+  .history { grid-row: 4 }
+  .history .scroll { max-height: 40vh }
   .board-area svg { max-height: 62vh }
   .player { padding: 14px; gap: 4px }
   .player .name { font-size: 22px } .player .clock { font-size: 34px }
-  .player .orn, .player .hint { display: none }
+  .player .orn { display: none }
   .player .actions { grid-column: 1 / -1 }
-  .player.right { text-align: left; align-items: stretch } .player.right .name { flex-direction: row } .player.right .actions, .player.right .turn { justify-content: flex-start; align-self: flex-start }
-  .mobile-hint { grid-column: 1 / -1 }
+    .player .actions, .player .hint { display: none }
+  .actbar { grid-row: 2; display: grid; gap: 8px; padding: 12px; border-radius: 12px; background: var(--lacquer); color: var(--on-lacquer) }
+  .players { grid-row: 3 }
+  .actbar .actions { display: flex; flex-wrap: wrap; gap: 8px }
+  .actbar:empty { display: none }
   .over { inset: 4% }
 }
-@media (min-width: 861px) { .mobile-hint { display: none } }
+@media (min-width: 861px) { .actbar { display: none } .ini { display: none } }
 @media (max-width: 480px) { .home .doors { grid-template-columns: 1fr } }
 
 /* movimento */

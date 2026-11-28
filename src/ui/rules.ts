@@ -35,6 +35,10 @@ export function rulesView(): View {
         <li>${tr('Vence quem levar todas as peças do tabuleiro ao campo inimigo, ou quando todas as peças do outro saírem do jogo. O vencedor marca 1 ponto por peça no tabuleiro; o outro, nenhum.', 'You win by bringing all your board pieces to the enemy camp, or when all of the opponent’s pieces are out. The winner scores 1 per piece on the board; the loser none.')}</li>
       </ul>
 
+      <h2>${tr('Notação e marcas', 'Notation and marks')}</h2>
+      <p>${tr('As casas têm nome como no xadrez: colunas a–e da esquerda para a direita e fileiras 1–5 de baixo para cima. Um lance se escreve b1-a3; uma captura, b1xa3; uma reposição, @c1; não repor, —.', 'Points are named like chess: files a–e left to right, ranks 1–5 bottom to top. A move is b1-a3; a capture b1xa3; a re-entry @c1; skipping it —.')}</p>
+      <p>${tr('No tabuleiro: ponto verde = destino possível; anel tracejado = captura possível; anel cheio na fileira inicial = casa para repor; aro verde = casas do último lance. Peça com anéis gravados = promovida.', 'On the board: green dot = possible move; dashed ring = possible capture; solid ring on the home row = re-entry point; green rim = last move. A piece with engraved rings is promoted.')}</p>
+
       <h2>${tr('Série de partidas', 'Series')}</h2>
       <p>${tr('O tabuleiro não é simétrico, então a série troca os lados e quem começa: em 4 partidas, cada jogador joga de Cima e de Baixo, começando e sendo o segundo. Vitória vale 1, empate ½; empate no placar desempata pelos pontos somados das partidas.', 'The board is not symmetric, so the series swaps sides and starter: in 4 games each player plays Top and Bottom, first and second. Win = 1, draw = ½; ties break on summed game points.')}</p>
 

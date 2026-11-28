@@ -25,11 +25,16 @@ function ulzii(x: number, y: number, g: Element) {
 }
 
 export function createBoard(jasirEdge: boolean, onNode?: (n: NodeId) => void): BoardView {
-  const svg = el('svg', { viewBox: '-50 -50 700 700', role: 'img', 'aria-label': tr('Tabuleiro de Jarmo', 'Jarmo board') }) as SVGSVGElement
-  el('rect', { x: -30, y: -48, width: 660, height: 696, rx: 18, class: 'plate' }, svg)
-  el('rect', { x: -26, y: -44, width: 652, height: 688, rx: 15, class: 'plate-edge' }, svg)
+  const svg = el('svg', { viewBox: '-50 -72 700 744', role: 'img', 'aria-label': tr('Tabuleiro de Jarmo', 'Jarmo board') }) as SVGSVGElement
+  el('rect', { x: -30, y: -66, width: 660, height: 732, rx: 18, class: 'plate' }, svg)
+  el('rect', { x: -26, y: -62, width: 652, height: 724, rx: 15, class: 'plate-edge' }, svg)
   el('rect', { x: 18, y: 18, width: 564, height: 564, class: 'frame' }, svg)
-  for (const y of [-17, 617]) for (let i = 0; i < 12; i++) ulzii(42 + i * 46, y, svg)
+  for (const y of [-34, 634]) for (let i = 0; i < 12; i++) ulzii(42 + i * 46, y, svg)
+  // coordenadas estilo xadrez: colunas a–e, fileiras 1–5 de baixo para cima
+  for (let i = 0; i < 5; i++) {
+    const f = el('text', { x: 60 + i * 120, y: 604, class: 'coord' }, svg); f.textContent = 'abcde'[i]
+    const r = el('text', { x: 1, y: 60 + i * 120, class: 'coord' }, svg); r.textContent = String(5 - i)
+  }
 
   const edges = el('g', {}, svg)
   for (const [a, b] of [...EDGES, ...(jasirEdge ? JASIR_EDGES : [])]) {

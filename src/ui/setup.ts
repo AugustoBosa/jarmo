@@ -17,7 +17,7 @@ export function setupView(): View {
   const main = document.createElement('main')
   main.className = 'page setup'
   main.innerHTML = `
-    <form>
+    <form id="setup-form">
       <h1>${tr('Nova série', 'New series')}</h1>
       <label class="field"><span>${tr('Jogo', 'Game')}</span>
         ${seg('game', [['jarmo', 'Jarmo'], ['jazir', 'Jazir']], 'jarmo')}
@@ -39,12 +39,13 @@ export function setupView(): View {
           <label>${tr('Incremento (s)', 'Increment (s)')} <input type="number" name="cinc" min="0" max="120" value="${last?.increment ?? 0}"></label>
         </div>
         <small>${tr('Minutos por jogador + segundos ganhos a cada lance. Quem zera o tempo perde a partida.', 'Minutes per player + seconds added per move. Running out loses the game.')}</small></div>
-      <div><button class="btn primary big" type="submit">${tr('Começar', 'Start')}</button></div>
+      <div class="form-end"><button class="btn primary big" type="submit">${tr('Começar', 'Start')}</button></div>
     </form>
     <aside class="chest">
       <h2>${tr('Ordem das partidas', 'Game order')}</h2>
       <table class="schedule"><thead><tr><th>#</th><th>${tr('Jogador A', 'Player A')}</th><th>${tr('Começa', 'Starts')}</th></tr></thead><tbody></tbody></table>
       <p class="note" data-starter-note></p>
+      <button class="btn primary big" type="submit" form="setup-form">${tr('Começar', 'Start')}</button>
     </aside>`
   const form = main.querySelector('form')!
   const val = (n: string) => (form.elements.namedItem(n) as RadioNodeList).value
