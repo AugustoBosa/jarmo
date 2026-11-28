@@ -16,7 +16,8 @@ O que **não** foi confirmado. Resolver antes (ou durante) a implementação.
 | 11 | Jazir: peças "vivas" fora do tabuleiro **não contam para nada** (nem fim, nem pontos) — 2026-11-27 | Jazir |
 | 12 | Jogador **sem lance legal**: a partida **termina** (`no-moves`) e conta pontos; vence o oponente quando o preset decide por "quem fechou". Cada ocorrência é registrada (`console.warn('[jarmo] no-moves', estado)`) para entender quando acontece — 2026-11-27 | todos |
 | 13 | Jazir: diagonais que **avançam** fileira são válidas; proibido só diminuir a fileira do ponto de vista do dono — 2026-11-27 | Jazir |
-| — | Repetição por peça: conta os lances seguidos do jogador que são vai-e-volta da mesma peça na mesma aresta. BK/padrão: bloqueia o 5º (4 lances = 2 idas e voltas); OCA "4 turnos" = 8 lances; BEAD = 1 (não volta logo); LUDOS encerra quando os dois chegam a 4 | presets |
+| — | Repetição por peça: conta os lances seguidos do jogador que são vai-e-volta da mesma peça na mesma aresta. **Adotado (2026-11-28): o 5º lance de vai-e-volta é bloqueado** (regra BrainKing; vale também nos presets ocastudios). BEAD = 1 (não volta logo) e LUDOS (encerra quando os dois chegam a 4) ficam só nos presets deles | presets |
+| — | **Regra padrão do jogo (2026-11-28):** Jarmo = BrainKing/Ludosofia (`jarmo-brainking`), Jazir = ocastudios (`jasir-oca`). A tela mostra só esses dois; os outros presets ficam no motor para os bots compararem. Quem começa: sorteio por padrão, com opção de escolher o jogador | todos |
 | — | Girar tabuleiro: **opção no painel, padrão desligada** | UI |
 | — | Hospedagem: **GitHub Pages** (não publicar sem pedir) | deploy |
 | — | Tema: **estepe mongol, épico** ([08](08-design-visual.md)) | UI |

@@ -38,6 +38,10 @@ export type PresetId =
   | 'jarmo-oca' | 'jarmo-brainking' | 'jarmo-hidden' | 'jarmo-bead' | 'jarmo-ludos'
   | 'jasir-oca' | 'jasir-hidden' | 'jasyr-ludos'
 
+// Padrão adotado pelo usuário (2026-11-28): Jarmo = BrainKing/Ludosofia, Jazir = ocastudios.
+// Os outros presets ficam só no motor (comparação pelos bots).
+export const DEFAULT_PRESETS = { jarmo: 'jarmo-brainking', jazir: 'jasir-oca' } as const satisfies Record<string, PresetId>
+
 const JARMO: RuleConfig = {
   movement: 'any',
   jasirEdge: false,
@@ -48,7 +52,7 @@ const JARMO: RuleConfig = {
   reentryOptional: false,
   campCapturable: true,
   homeRowProtected: false,
-  repetition: { kind: 'block', moves: 4 }, // decisão 9: a 3ª ida A→B seguida é bloqueada
+  repetition: { kind: 'block', moves: 4 }, // adotado (BrainKing): o 5º lance de vai-e-volta é bloqueado
   loserMayEnd: false,
   scoring: '2-1',
   winnerBy: 'points',
@@ -57,8 +61,7 @@ const JARMO: RuleConfig = {
 }
 
 export const PRESETS: Record<PresetId, RuleConfig> = {
-  // "proibido 4 turnos": lido como 4 idas e voltas (8 lances)
-  'jarmo-oca': { ...JARMO, repetition: { kind: 'block', moves: 8 } },
+  'jarmo-oca': { ...JARMO },
   'jarmo-brainking': { ...JARMO },
   'jarmo-hidden': { ...JARMO, repetition: { kind: 'none' }, winnerBy: 'camp-count' },
   'jarmo-bead': { ...JARMO, repetition: { kind: 'block', moves: 1 } },
@@ -77,7 +80,6 @@ export const PRESETS: Record<PresetId, RuleConfig> = {
     capturedCommon: 'dead',
     reentry: 'turn-cost',
     homeRowProtected: true,
-    repetition: { kind: 'block', moves: 8 },
     scoring: 'living-winner',
     winnerBy: 'ender',
   },

@@ -2,21 +2,12 @@ import { opponent, type NodeId, type Side } from './engine/board'
 import { applyMove, campCount, legalMoves, newGame, score, type GameState, type Move, type PieceStatus } from './engine/game'
 import { rng } from './engine/rng'
 import { PRESETS, type PresetId, type RuleConfig } from './engine/rules'
-import { newSeries, nextGame, recordGame, totals, type Series } from './engine/series'
+import { newSeries, nextGame, recordGame, totals, type Player, type Series } from './engine/series'
 import { renderBoard } from './ui/boardView'
 import { tr } from './i18n'
 
-const LABEL: Record<PresetId, string> = {
-  'jarmo-oca': tr('Jarmo (ocastudios)', 'Jarmo (ocastudios)'),
-  'jarmo-brainking': tr('Jarmo (BrainKing)', 'Jarmo (BrainKing)'),
-  'jarmo-hidden': tr('Jarmo (Hidden History)', 'Jarmo (Hidden History)'),
-  'jarmo-bead': tr('Jarmo (BEAD)', 'Jarmo (BEAD)'),
-  'jarmo-ludos': tr('Jarmo (LUDOS)', 'Jarmo (LUDOS)'),
-  'jasir-oca': tr('Jazir (ocastudios)', 'Jazir (ocastudios)'),
-  'jasir-hidden': tr('Jazir (Hidden History)', 'Jazir (Hidden History)'),
-  'jasyr-ludos': tr('Jazir (LUDOS "Jasyr")', 'Jazir (LUDOS "Jasyr")'),
-}
-const CUSTOM = tr('Personalizado', 'Custom')
+// so duas regras na tela; os outros presets continuam no motor
+const RULES_OF: Record<string, PresetId> = { jarmo: 'jarmo-brainking', jazir: 'jasir-oca' }
 const REASON: Record<string, string> = {
   'all-in-camp': tr('todas as peças no campo inimigo', 'all pieces in enemy camp'),
   'no-moves': tr('jogador sem lance', 'player without moves'),
@@ -40,23 +31,10 @@ const FLAG: Record<keyof RuleConfig, string> = {
   tiebreak: tr('Desempate', 'Tiebreak'),
   seriesGames: tr('Partidas na série', 'Games in series'),
 }
-// escolhas dos selects do formulario personalizado (valores = identificadores do motor)
-const CHOICES: Partial<Record<keyof RuleConfig, string[]>> = {
-  movement: ['any', 'forward-or-side', 'forward-or-side-unless-promoted'],
-  promotion: ['on-capture', 'on-capture-outside-camp'],
-  capturedCommon: ['off', 'dead'],
-  capturedPromoted: ['off', 'dead'],
-  reentry: ['promoted-in-camp', 'turn-cost', 'none'],
-  scoring: ['2-1', 'living-winner', 'none'],
-  winnerBy: ['points', 'camp-count', 'ender'],
-  tiebreak: ['draw', 'more-in-camp'],
-  seriesGames: ['2', '4', '6'],
-}
-const BOOLS: (keyof RuleConfig)[] = ['jasirEdge', 'reentryOptional', 'campCapturable', 'homeRowProtected', 'loserMayEnd']
 
 const sideShort = (s: Side) => (s === 'top' ? tr('Cima', 'Top') : tr('Baixo', 'Bottom'))
-const sideName = (s: Side) =>
-  s === 'top' ? `${sideShort(s)} (${tr('azul', 'blue')})` : `${sideShort(s)} (${tr('âmbar', 'amber')})`
+const colorName = (s: Side) => (s === 'top' ? tr('azul', 'blue') : tr('âmbar', 'amber'))
+const sideName = (s: Side) => `${sideShort(s)} (${colorName(s)})`
 
 function fmt(v: unknown): string {
   if (typeof v === 'boolean') return v ? tr('sim', 'yes') : tr('não', 'no')
@@ -111,13 +89,13 @@ const panel = document.createElement('div')
 panel.id = 'panel'
 document.querySelector<HTMLDivElement>('#app')!.append(svg, panel)
 
-const presetSel = select([...Object.keys(PRESETS), 'custom'], (v) => (v === 'custom' ? CUSTOM : LABEL[v as PresetId]))
+const rulesSel = select(Object.keys(RULES_OF), (v) => (v === 'jarmo' ? tr('Jarmo', 'Jarmo') : tr('Jazir', 'Jazir')))
+const firstSel = select(['random', 'A', 'B'], (v) =>
+  v === 'random' ? tr('Aleatório', 'Random') : tr('Jogador {p}', 'Player {p}', { p: v }),
+)
 const flipCb = document.createElement('input')
 flipCb.type = 'checkbox'
 flipCb.addEventListener('change', () => render())
-const customBox = document.createElement('div')
-const customDetails = details(CUSTOM, customBox, true)
-customDetails.hidden = true
 const newBtn = button(tr('Novo jogo', 'New game'), () => newSeriesAndGame())
 const statusEl = document.createElement('div')
 const undoBtn = button(tr('Desfazer', 'Undo'), () => undo())
@@ -127,8 +105,8 @@ const nextBtn = button(tr('Próxima partida', 'Next game'), () => startNext())
 const historyEl = document.createElement('ol')
 const rulesList = document.createElement('ul')
 panel.append(
-  labelled(tr('Regras', 'Rules'), presetSel),
-  customDetails,
+  labelled(tr('Regras', 'Rules'), rulesSel),
+  labelled(tr('Quem começa', 'Who starts'), firstSel),
   labelled(tr('Girar tabuleiro a cada turno', 'Rotate board every turn'), flipCb),
   newBtn,
   statusEl,
@@ -142,93 +120,29 @@ panel.append(
 
 interface Screen {
   rules: RuleConfig // regras da série em andamento
-  custom: RuleConfig // formulario personalizado (vale no proximo Novo jogo)
-  presetBefore: PresetId // preset escolhido antes de ir para 'personalizado'
   series: Series
   aSide: Side // lado do jogador A no jogo atual
+  first: Side // lado que começa o jogo atual
   state: GameState
   undo: GameState[]
   selected: string | null
 }
 const scr: Screen = {
-  rules: structuredClone(PRESETS['jarmo-oca']),
-  custom: structuredClone(PRESETS['jarmo-oca']),
-  presetBefore: 'jarmo-oca',
+  rules: structuredClone(PRESETS['jarmo-brainking']),
   series: newSeries(2, () => 0.5),
   aSide: 'bottom',
-  state: newGame(PRESETS['jarmo-oca'], 'bottom'),
+  first: 'bottom',
+  state: newGame(PRESETS['jarmo-brainking'], 'bottom'),
   undo: [],
   selected: null,
 }
 
-function setFlag(key: keyof RuleConfig, value: unknown): void {
-  Object.assign(scr.custom, { [key]: value })
-}
-
-function choiceRow(key: keyof RuleConfig, choices: string[], current: string): HTMLLabelElement {
-  const sel = select(choices, (v) => v)
-  sel.value = current
-  sel.addEventListener('change', () => setFlag(key, key === 'seriesGames' ? Number(sel.value) : sel.value))
-  return labelled(FLAG[key], sel)
-}
-
-function boolRow(key: keyof RuleConfig, current: boolean): HTMLLabelElement {
-  const cb = document.createElement('input')
-  cb.type = 'checkbox'
-  cb.checked = current
-  cb.addEventListener('change', () => setFlag(key, cb.checked))
-  return labelled(FLAG[key], cb)
-}
-
-function repetitionRow(): HTMLDivElement {
-  const c = scr.custom
-  const kind = select(['none', 'block', 'ends-game'], (v) => v)
-  kind.value = c.repetition.kind
-  const moves = document.createElement('input')
-  moves.type = 'number'
-  moves.min = '1'
-  moves.value = String(c.repetition.kind === 'none' ? 4 : c.repetition.moves)
-  const update = () =>
-    setFlag(
-      'repetition',
-      kind.value === 'none'
-        ? { kind: 'none' }
-        : { kind: kind.value as 'block' | 'ends-game', moves: Math.max(1, Number(moves.value) || 1) },
-    )
-  kind.addEventListener('change', update)
-  moves.addEventListener('change', update)
-  const wrap = document.createElement('div')
-  wrap.append(`${FLAG.repetition} `, kind, ' ', moves)
-  return wrap
-}
-
-function buildCustomForm(): void {
-  const c = scr.custom
-  const rows: HTMLElement[] = []
-  for (const key of Object.keys(FLAG) as (keyof RuleConfig)[]) {
-    const choices = CHOICES[key]
-    if (key === 'repetition') rows.push(repetitionRow())
-    else if (choices) rows.push(choiceRow(key, choices, String(c[key])))
-    else if (BOOLS.includes(key)) rows.push(boolRow(key, c[key] as boolean))
-  }
-  customBox.replaceChildren(...rows)
-}
-
-presetSel.addEventListener('change', () => {
-  if (presetSel.value === 'custom') {
-    scr.custom = structuredClone(PRESETS[scr.presetBefore])
-    buildCustomForm()
-    customDetails.hidden = false
-  } else {
-    scr.presetBefore = presetSel.value as PresetId
-    customDetails.hidden = true
-  }
-})
-
 // Novo jogo: abre uma série nova com as regras escolhidas agora
 function newSeriesAndGame() {
-  scr.rules = structuredClone(presetSel.value === 'custom' ? scr.custom : PRESETS[presetSel.value as PresetId])
-  scr.series = newSeries(scr.rules.seriesGames, rng(Date.now()))
+  scr.rules = structuredClone(PRESETS[RULES_OF[rulesSel.value]])
+  let series = newSeries(scr.rules.seriesGames, rng(Date.now()))
+  if (firstSel.value !== 'random') series = { ...series, firstStarter: firstSel.value as Player }
+  scr.series = series
   startNext()
 }
 
@@ -237,6 +151,7 @@ function startNext() {
   const ng = nextGame(scr.series)
   if (!ng) return
   scr.aSide = ng.aSide
+  scr.first = ng.first
   scr.state = newGame(scr.rules, ng.first)
   scr.undo = []
   scr.selected = null
@@ -306,6 +221,14 @@ function statusLines(s: GameState): string[] {
       lines.push(tr('Escolha uma casa da sua fileira inicial para repor uma peça', 'Choose a square on your home row to re-enter a piece'))
     }
   }
+  const starter = scr.first === scr.aSide ? 'A' : 'B'
+  lines.push(
+    tr('Começa: Jogador {p} ({s}, {c})', 'Starts: Player {p} ({s}, {c})', {
+      p: starter,
+      s: sideShort(scr.first),
+      c: colorName(scr.first),
+    }),
+  )
   const sc = score(s)
   lines.push(`${tr('Pontos agora', 'Points now')}: ${sideShort('top')} ${sc.top} · ${sideShort('bottom')} ${sc.bottom}`)
   lines.push(
