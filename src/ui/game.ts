@@ -6,7 +6,7 @@ import { elapsed, pause, press, start, tick } from '../clock'
 import { match, playerOf, recordResult, startGame } from '../match'
 import { loadSettings } from '../settings'
 import { createBoard, type Target } from './board'
-import { playSound, playTick } from './sound'
+import { play, type SoundName } from './sound'
 import { moveRows, resultText } from '../engine/notation'
 import type { View } from '../main'
 
@@ -65,17 +65,22 @@ export function gameView(): View {
     m.undo.push(before)
     m.state = applyMove(before, mv)
     selected = null
-    if (settings.sound) {
-      const promoted = mv.kind === 'step' && !before.pieces.find((p) => p.id === mv.pieceId)!.promoted && !!m.state.pieces.find((p) => p.id === mv.pieceId)!.promoted
-      const kind = mv.kind === 'step' ? (mv.capture ? 'capture' : 'move') : mv.kind === 'reenter' ? 'move' : null
-      playSound(kind, promoted, !!m.state.result)
-    }
     if (m.clock) {
       if (m.state.result) m.clock = pause(m.clock, performance.now())
       else if (m.state.turn !== before.turn) m.clock = press(m.clock, performance.now())
     }
     render()
+    const names: SoundName[] = []
+    if (mv.kind === 'step') names.push(mv.capture ? 'capture' : 'move')
+    if (mv.kind === 'reenter') names.push('reenter')
+    if (mv.kind === 'skip-reentry') names.push('skip')
+    if (mv.kind === 'step' && !before.pieces.find((p) => p.id === mv.pieceId)!.promoted && m.state.pieces.find((p) => p.id === mv.pieceId)!.promoted) names.push('promote')
+    sfx(...names, ...endSounds())
   }
+
+  const sfx = (...names: SoundName[]) => { if (settings.sound) play(...names) }
+  // fim da partida (chamar depois do render, que registra o resultado na série)
+  const endSounds = (): SoundName[] => !m.state.result ? [] : m.series.played.length >= m.series.games ? ['series'] : [m.state.result.winner ? 'end' : 'draw']
 
   function onNode(n: NodeId) {
     const s = m.state
@@ -87,6 +92,7 @@ export function gameView(): View {
     if (step) return act(step)
     const own = s.pieces.find((p) => p.status === 'board' && p.at === n && p.owner === s.turn)
     selected = own && moves.some((x) => x.kind === 'step' && x.pieceId === own.id) ? (selected === own.id ? null : own.id) : null
+    if (selected) sfx('select')
     render()
   }
 
@@ -127,7 +133,7 @@ export function gameView(): View {
       for (const actions of targets) { const b = document.createElement('button'); b.className = 'btn ' + cls; b.textContent = label; b.disabled = disabled; b.addEventListener('click', fn); actions.append(b) }
     }
     if (moves.some((x) => x.kind === 'skip-reentry')) btn(tr('Não repor', 'Skip re-entry'), 'lacquer', () => act({ kind: 'skip-reentry' }))
-    if (!m.clock) btn(tr('Desfazer', 'Undo'), '', () => { m.state = m.undo.pop()!; selected = null; render() }, !m.undo.length)
+    if (!m.clock) btn(tr('Desfazer', 'Undo'), '', () => { m.state = m.undo.pop()!; selected = null; render(); sfx('undo') }, !m.undo.length)
     if (moves.some((x) => x.kind === 'end-game')) btn(tr('Encerrar partida', 'End game'), '', () => act({ kind: 'end-game' }))
     btn(tr('Desistir', 'Resign'), 'lacquer', resign)
   }
@@ -190,7 +196,7 @@ export function gameView(): View {
     const actions = over.querySelector('.actions')!
     if (more) {
       const b = document.createElement('button'); b.className = 'btn primary big'; b.textContent = tr('Próxima partida', 'Next game')
-      b.addEventListener('click', () => { startGame(); board.svg.remove(); board = createBoard(m.rules.jasirEdge, onNode); area.append(board.svg); startClock(); render() })
+      b.addEventListener('click', () => { startGame(); board.svg.remove(); board = createBoard(m.rules.jasirEdge, onNode); area.append(board.svg); startClock(); render(); sfx('start') })
       actions.append(b)
     } else {
       actions.insertAdjacentHTML('beforeend', `<a class="btn primary big" href="#/novo">${tr('Nova série', 'New series')}</a><a class="btn big" href="#/">${tr('Início', 'Home')}</a>`)
@@ -236,13 +242,13 @@ export function gameView(): View {
       const now = performance.now()
       if (m.clock.running && !m.state.result) {
         m.clock = tick(m.clock, now)
-        if (m.clock.flagged) { m.state = timeout(m.state, m.clock.flagged); if (settings.sound) playSound(null, false, true); render() }
+        if (m.clock.flagged) { m.state = timeout(m.state, m.clock.flagged); render(); sfx(...endSounds()) }
       }
       const t = elapsed(m.clock, now)
       // tique a cada segundo nos últimos 10 s de quem está jogando
       const run = m.clock.running
       const sec = run && !m.state.result ? Math.ceil(t[run] / 1000) : 0
-      if (sec > 0 && sec <= 10 && sec !== lastTick && settings.sound) playTick(sec)
+      if (sec > 0 && sec <= 10 && sec !== lastTick) sfx(sec <= 5 ? 'tickFinal' : 'tick')
       lastTick = sec
       for (const side of ['top', 'bottom'] as Side[]) {
         const e = main.querySelector<HTMLElement>(`[data-clock="${side}"]`)
@@ -261,6 +267,7 @@ export function gameView(): View {
 
   startClock()
   render()
+  if (!m.state.history.length && !m.state.result) sfx('start')
   raf = requestAnimationFrame(loop)
   return {
     main, slot,

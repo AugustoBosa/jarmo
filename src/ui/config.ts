@@ -3,6 +3,7 @@ import { loadSettings, saveSettings, type Settings } from '../settings'
 import { applyMove, legalMoves, newGame, type GameState } from '../engine/game'
 import { PRESETS } from '../engine/rules'
 import { createBoard, type Target } from './board'
+import { play } from './sound'
 import type { View } from '../main'
 
 // posição de exemplo: Baixo b1-a3, Cima b5xa3 (promove), Baixo a1-b3; vez de Cima com a peça de a3 escolhida
@@ -67,6 +68,8 @@ export function configView(): View {
       rotate: f('rotate').checked,
       sound: f('sound').checked,
     }
+    if (next.sound && !s.sound) play('move') // amostra ao ligar
+    s.sound = next.sound
     saveSettings(next)
     preview(next)
   })

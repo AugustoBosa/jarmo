@@ -3,6 +3,8 @@
 import { NODES, EDGES, JASIR_EDGES, rowOf, colOf, type NodeId } from '../engine/board'
 import type { GameState } from '../engine/game'
 import { tr } from '../i18n'
+import { loadSettings } from '../settings'
+import { play } from './sound'
 
 const NS = 'http://www.w3.org/2000/svg'
 function el(tag: string, attrs: Record<string, string | number>, parent?: Element): SVGElement {
@@ -157,7 +159,7 @@ export function createBoard(jasirEdge: boolean, onNode?: (n: NodeId) => void): B
       const to = cancel ? null : nearest(toBoard(e))
       const ok = to && to !== from && shown?.ui.targets.some((t) => t.to === to)
       if (ok) onNode(to)
-      else { const q = pos(from); g.style.transform = `translate(${q.x}px, ${q.y}px)` }
+      else { const q = pos(from); g.style.transform = `translate(${q.x}px, ${q.y}px)`; if (!cancel && loadSettings().sound) play('back') }
     }
     svg.addEventListener('pointerup', (e) => end(e))
     svg.addEventListener('pointercancel', (e) => end(e, true))
