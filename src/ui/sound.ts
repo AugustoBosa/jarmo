@@ -20,8 +20,8 @@ export function playSound(kind: 'move' | 'capture'): void {
     ctx ??= new AudioContext()
     if (ctx.state === 'suspended') void ctx.resume()
     const t = ctx.currentTime + 0.01
-    if (kind === 'move') knock(t, 760, 0.35)
-    else { knock(t, 420, 0.5); knock(t + 0.08, 900, 0.3) }
+    if (kind === 'move') knock(t, 420, 0.2)
+    else { knock(t, 240, 0.3); knock(t + 0.08, 500, 0.18) }
   } catch {
     /* sem Web Audio: fica mudo */
   }
