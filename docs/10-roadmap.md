@@ -10,7 +10,25 @@ Ordem fixa: **1. motor** → **2. visual** → **3. bots**. Não pular fases.
 |---|---|
 | Aprovação do visual pelo usuário | **Aguardando.** Fecha a fase 2 |
 
-Resolvido em 2026-11-28: contraste, jogar pelo teclado, inglês, história expandida, sons ouvidos, home (fica como está), arrastar no celular (o usuário avisa se der problema).
+Resolvido em 2026-11-28: contraste, jogar pelo teclado, inglês, história expandida, sons ouvidos, home (fica como está).
+
+Feito em 2026-11-29 (publicado, commits `0b02fc9` e `fa3d663`): arrastar no celular (`touch-action: none` no tabuleiro); aro do último lance em dourado apagado, diferente do verde dos destinos; anel laranja nas peças da vez que podem mover, com opção em Configurações → Tabuleiro (padrão ligada); legenda da página Regras com o anel laranja.
+
+### Para testar / pendente de confirmação
+
+| Item | Como confirmar |
+|---|---|
+| Arrastar a peça no celular real | Abrir o site no celular e arrastar; se ainda falhar, investigar `pointercancel` e a rolagem da página |
+| Dourado do último lance está apagado o bastante? | Olhar no celular e no desktop, tema claro e noite |
+| Anel laranja: contraste sobre a peça amarela; botão de desligar funciona | Ligar e desligar em Configurações e olhar o tabuleiro |
+
+### Melhorias de acabamento (sem dono, baixo risco)
+
+| Melhoria | Por quê |
+|---|---|
+| Rodar `/graphify . --update` com Haiku nos commits de 2026-11-29 | O hook só faz a parte AST; a extração semântica dos docs não rodou |
+| Decidir o que fazer com a mudança solta no `CLAUDE.md` (bloco "Regras globais", vinda de ferramenta externa, não commitada) | Aparece como modificado |
+| Prévia do tabuleiro em Configurações mostrar o anel laranja e o aro do último lance | Hoje só mostra destinos |
 
 ## Depois do visual aprovado (fase 3, bots)
 

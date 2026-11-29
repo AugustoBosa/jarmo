@@ -40,3 +40,5 @@ Decisões do usuário onde as fontes são omissas ou divergem. Todas estão apli
 | Home fica como está (introdução e portas; história e regras na página Regras) | 2026-11-28 |
 | Jogar contra pessoa ou bot é só "Jogar": uma porta na home; o adversário se escolhe na Nova série | 2026-11-28 |
 | Sons: lista fechada, não adicionar novos | 2026-11-28 |
+| Último lance em dourado apagado (não verde, para não confundir com destinos) | 2026-11-29 |
+| Anel laranja nas peças da vez que podem mover; opção em Configurações, padrão ligada | 2026-11-29 |
