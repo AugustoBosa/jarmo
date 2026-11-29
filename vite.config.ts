@@ -8,7 +8,6 @@ export default defineConfig({
     rollupOptions: {
       input: {
         index: fileURLToPath(new URL('./index.html', import.meta.url)),
-        play: fileURLToPath(new URL('./play.html', import.meta.url)),
       },
     },
   },

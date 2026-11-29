@@ -4,13 +4,8 @@ graphify-out/
 .claude/worktrees/
 
 
-# material de terceiros: fica só local (não redistribuir)
+# material de terceiros (PDFs, imagens de outros sites) não entra no repo
 docs/ref/
-docs/img/board.png
-docs/img/jasir-board.png
-docs/img/states.png
-docs/img/ludosofia-pagina.png
-docs/data/ludosofia-raw.json
 
 # impeccable: artefatos locais
 .impeccable/mocks/

@@ -1,7 +1,7 @@
 // Tradução mínima no modelo do dog_chair: pt e en inline no ponto de uso, tr('pt', 'en').
 // Valores entram por marcadores: tr('{n} pontos', '{n} points', { n }).
 // Idioma: escolhido em Configurações; "auto" segue o navegador (pt* = português, resto = inglês).
-// ponytail: só pt e en; outros idiomas entram com catálogos depois da validação (ver docs/11).
+// ponytail: só pt e en; outros idiomas entram com catálogos depois da validação (ver docs/11-regras-do-projeto.md).
 import { loadSettings, type Settings } from './settings'
 
 export type Idioma = 'pt' | 'en'

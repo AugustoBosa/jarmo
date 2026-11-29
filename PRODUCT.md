@@ -34,7 +34,7 @@ Jogar Jarmo e a variante Jazir no navegador, com as regras certas, e entender de
 - Motor puro em TypeScript (`src/engine/`), determinístico e serializável, pronto para bots. Regra padrão: Jarmo = BrainKing/Ludosofia, Jazir = ocastudios; outros presets ficam só no motor.
 - Tabuleiro: 25 casas (grade 5×5) ligadas por 37 linhas, grafo assimétrico; coordenadas em `src/engine/board.json`.
 - Stack: Vite + TypeScript, sem framework de UI, SVG; site estático no GitHub Pages (`AugustoBosa/jarmo`).
-- Idioma: PT-BR agora; todo texto passa por `tr()` para traduções futuras.
+- Idiomas: português e inglês (detecta o navegador; seletor em Configurações); todo texto passa por `tr()`.
 - Ordem do projeto: motor → visual (agora) → bots. Home já mostra Jogador × Bot e Laboratório de bots como "em breve".
 - Indefinido: nome/marca do site além de "Jarmo".
 
@@ -44,7 +44,7 @@ Nenhuma além do nome do jogo, "Jarmo" (com a variante "Jazir"). Sem logo, cores
 
 ## Evidence on Hand
 
-- Pesquisa de regras, fontes e história em `docs/` (03 história, 04/05 variações, 07 fontes).
+- Pesquisa de regras, fontes e história em `docs/` (03 história, 04/05 variações, 07 fontes; mapa em docs/index.md).
 - Material de terceiros (PDF Ludosofia, imagens ocastudios) é só referência local: não redistribuir nem usar como arte do site.
 - Não há jogadores, depoimentos, números de uso ou imprensa: não inventar.
 

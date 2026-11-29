@@ -1,4 +1,4 @@
-// Flags das variações (fonte: docs/04 e docs/05; decisões em docs/99).
+// Flags das variações (fonte: docs/04 e docs/05; decisões em docs/12).
 // Um preset = um RuleConfig. 'custom' parte de um preset e deixa editar tudo.
 export interface RuleConfig {
   // movimento: 'any' = qualquer aresta; 'forward-or-side' = nunca diminui a fileira do ponto de

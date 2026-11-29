@@ -1,6 +1,6 @@
 # Jarmo / Jazir — regras do projeto
 
-Site com o jogo de tabuleiro Jarmo e a variante Jazir (Jasir). Wiki completa em `docs/`: **comece por `docs/index.md` e `docs/11-plano-de-execucao.md`**. Regras detalhadas deste arquivo: `docs/12-regras-do-projeto.md`.
+Site com o jogo de tabuleiro Jarmo e a variante Jazir (Jasir). Wiki completa em `docs/`: **comece por `docs/index.md`** (estado e mapa) e `docs/10-roadmap.md` (trabalho em aberto). Regras detalhadas deste arquivo: `docs/11-regras-do-projeto.md`; decisões tomadas: `docs/12-decisoes.md`.
 
 ## Regras do projeto
 
@@ -10,7 +10,7 @@ Site com o jogo de tabuleiro Jarmo e a variante Jazir (Jasir). Wiki completa em 
    2. **Visual.** Só depois de o funcionamento ser confirmado pelo usuário.
    3. **Bots.** Só depois do visual finalizado.
 3. **Bots fazem parte deste repo**, com **página dedicada** ao desenvolvimento e treinamento. O motor é puro (sem DOM) para os bots o reutilizarem.
-4. **Tradução (i18n):** o site terá vários idiomas, modelo no repo `../dog_chair` (`app/src/i18n.ts`, `app/src/locales/`, `app/scripts/i18n-chaves.mjs`). Começar **só em PT-BR** até validação; depois expandir. Todo texto visível passa por `tr()` desde o início (ver `docs/12-regras-do-projeto.md`).
+4. **Tradução (i18n):** agora **PT-BR e inglês** (`tr('pt', 'en')`, seletor em Configurações, detecta o navegador). Outros idiomas só depois da validação do todo, no modelo do repo `../dog_chair` (`app/src/i18n.ts`, `app/src/locales/`, `app/scripts/i18n-chaves.mjs`). Todo texto visível passa por `tr()` (ver `docs/11-regras-do-projeto.md`).
 5. **graphify:** manter o grafo atualizado a cada commit, com **subagentes Haiku** (`model: haiku`) na extração semântica. `graphify-out/` fica no `.gitignore` (grafo local).
 6. Não publicar nada (GitHub Pages incluído) sem o usuário pedir. Não criar Artifacts sem pedir.
 7. Mudanças mínimas e testáveis (skills `karpathy-guidelines` e `ponytail`).

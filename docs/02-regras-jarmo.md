@@ -1,59 +1,46 @@
-# 02 Regras do Jarmo (núcleo comum)
+# 02 Regras do Jarmo (regra padrão do site)
 
-[← índice](index.md) · Divergências entre fontes: [04](04-variacoes.md) · Jasir: [05](05-jasir-jazir.md)
+[← índice](index.md) · Outras versões: [04](04-variacoes.md) · Jazir: [05](05-jazir.md) · Decisões: [12](12-decisoes.md)
 
-Este é o que **todas** as fontes concordam. O texto base vem do manual do ocastudios, com ajustes citados nos pontos de divergência.
-
-## Material
-
-- 1 tabuleiro assimétrico, 5 colunas x 5 fileiras de casas ([06](06-tabuleiro.md)).
-- 5 peças por jogador, cada uma com **duas faces**: inicial e promovida/marcada.
-- Convenção de cores: verde x dourado (ocastudios), azul x verde (LUDOS), preto x branco (BrainKing).
+Esta é a regra que o site usa: BrainKing / Instituto Ludosofia, preset `jarmo-brainking` em `src/engine/rules.ts`, com as decisões do usuário onde a fonte não diz nada.
 
 ## Preparação
 
-1. Cada jogador põe 1 arqueiro em cada casa da sua **primeira fileira** (a mais próxima), face inicial para cima.
-2. Escolha de quem começa: sorteio/cara-ou-coroa/dado. (LUDOS: o verde começa.)
+1. Cada jogador põe uma peça em cada casa da sua fileira inicial (a mais perto de si).
+2. Quem começa a 1ª partida da série: sorteio (ou escolhido). Depois, alterna.
 
 ## Turno
 
-1. Os jogadores alternam turnos. Em cada turno, move-se **uma** peça.
-2. A peça anda para uma casa **ligada por linha** à casa atual. Só as casas contam; cruzamentos de linhas são ignorados.
-3. Não pode entrar em casa ocupada por peça aliada.
-4. Entrar em casa com peça inimiga = **captura** (por substituição). A peça capturada sai do tabuleiro. Capturar é **opcional**.
+1. Mova uma peça para uma casa ligada por linha à casa atual, em qualquer direção. Cruzamentos de linhas não são casas.
+2. Não pode entrar numa casa com peça sua.
+3. Entrar na casa de uma peça inimiga a captura. Capturar é opcional.
+4. Quem captura fica **promovido** (no site: peça com anéis gravados). Capturar de novo não muda nada. Peça promovida capturada perde a promoção.
 
-## Promoção / marcação
+## Campo inimigo
 
-- Ao capturar, a peça que capturou é **promovida** (vira a face promovida).
-- Capturar de novo não muda nada (continua promovida).
-- Quando a peça promovida é capturada, **perde a promoção**.
-- LUDOS: só promove quem captura **fora** do campo inimigo.
+- A fileira inicial do adversário é o campo inimigo. A peça que chega fica parada até o fim, e ainda pode ser capturada.
 
-## Última fileira (campo inimigo)
+## Reposição
 
-- Peça que chega à última fileira (a primeira fileira do adversário) **não pode mais se mover**. Fica lá até o fim do jogo ou até ser capturada.
-- Se a peça que chega está **promovida**, o dono pode **reintroduzir** uma peça capturada: coloca-a em qualquer casa livre da sua própria primeira fileira. Detalhes variam: [04](04-variacoes.md).
+- Se você tem uma peça promovida no campo inimigo e uma peça capturada, no **fim do seu turno** (depois do lance) pode repor a capturada numa casa livre da sua fileira inicial. A promovida usada volta a ser comum.
+- Pode **não repor**: o direito fica guardado e é oferecido de novo no fim dos seus turnos seguintes.
+- Sem peça capturada: o direito fica guardado até uma peça sua ser capturada.
+- Sem casa livre: a reposição espera, sem gastar turno.
 
 ## Repetição
 
-Não se pode mover a mesma peça de ida e volta entre duas casas por turnos seguidos. O limite exato varia por fonte (4 turnos, "mais de 2 vezes", etc.). Ver [04](04-variacoes.md).
+A mesma peça não pode ficar indo e voltando entre as mesmas duas casas: o 5º lance seguido de vai-e-volta é bloqueado.
 
-## Fim da partida e pontos
+## Fim e pontos
 
-- A partida acaba quando um jogador leva **todas as peças que ainda tem no tabuleiro** para a última fileira.
-- Pontos: **2** por peça própria na última fileira inimiga, **1** por peça própria em qualquer outro lugar do tabuleiro.
-- Quem somar mais pontos vence. Empate é possível.
-- Peças capturadas valem 0.
+- A partida acaba quando um jogador tem todas as peças que restam no campo inimigo. Também acaba se alguém fica sem lance legal, desiste ou fica sem tempo.
+- Pontos: 2 por peça no campo inimigo, 1 por peça ainda no tabuleiro. Peças capturadas valem 0.
+- Mais pontos vence; pontos iguais, empate. Desistir ou perder no tempo: vence o oponente.
 
-## Partidas em série
+## Dicas (das fontes)
 
-Como o tabuleiro é assimétrico, joga-se número **par** de partidas trocando de lado e somando os pontos (2 é o costume; LUDOS aceita 2, 4 ou 6).
+- O caminho mais curto nem sempre é o melhor; as casas centrais ligam mais.
+- Proteja as peças para poder recapturar.
+- Leve uma promovida rápido ao campo inimigo para recuperar uma capturada.
 
-## Dicas estratégicas (fontes)
-
-- O caminho mais curto nem sempre é o melhor.
-- Proteja as peças para poder recapturar quem capturar uma delas.
-- Leve uma peça promovida rápido à última fileira para recuperar uma capturada.
-- Caminhos pelo centro costumam ser úteis; avançar demais expõe a peça (Grokipedia).
-
-Próximo: [03 História e tema](03-historia-e-tema.md).
+Próximo: [03 História](03-historia.md).

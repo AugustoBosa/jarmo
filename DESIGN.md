@@ -274,7 +274,7 @@ Robustos e honestos: contorno quando secundários, cheios quando primários.
 Placa MDF com borda mais escura, linhas de 2.6px em "queimado" (tracejadas 8/8 nas ligações exclusivas do Jazir), casas como furos circulares com aro, coordenadas a–e / 1–5 na borda. Peças são cilindros: tampo na cor da peça, lateral mais escura; a coroa de promoção aparece em escala. Seleção, alvos (círculo cheio que surge com `pop` .25s), alvo de captura (aro tracejado) e último lance usam teal. A peça desliza .38s `cubic-bezier(.2,.8,.2,1)`; virar o tabuleiro gira .6s. Ao arrastar, a peça "levanta": sobe 12px, cresce 14% e a sombra se afasta (.2s); solta fora de um destino, volta ao lugar.
 
 ### Sons
-Sintetizados com Web Audio em `src/ui/sound.ts`: batidas de madeira (lances) e sinos suaves (promoção, começo e fim), tom grave e volume baixo, desligáveis em Configurações. Lista fechada; ver [docs/14](docs/14-estado-fase2.md).
+Sintetizados com Web Audio em `src/ui/sound.ts`: batidas de madeira (lances) e sinos suaves (promoção, começo e fim), tom grave e volume baixo, desligáveis em Configurações. Lista fechada; ver [docs/08](docs/08-design.md).
 
 ### Portas da home
 Tampas de baú em grade de duas colunas: título Marcellus 22px, descrição 15px ink-2; a porta principal ocupa a linha inteira em laca com título de 30px. Hover sobe 2px.
