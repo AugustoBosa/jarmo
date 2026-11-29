@@ -11,7 +11,7 @@
   --ink: #1b1410; --ink-2: #5f5040; --ink-3: #715f4c;
   --mdf: #cfa772; --mdf-edge: #b08654; --burn: #1b1410;
   --red: #c81f35; --red-side: #8e1222; --yellow: #f1c83a; --yellow-side: #b98d16;
-  --hl: #1f6f6a; --danger: #b3301a;
+  --hl: #1f6f6a; --last: #a8894a; --danger: #b3301a;
   --chest-shadow: 0 10px 24px #3b221030;
   --radius: 14px;
   --display: 'Marcellus SC', 'Times New Roman', serif;
@@ -20,9 +20,9 @@
 }
 /* noite na ger: feltro em sombra, laca e madeira continuam acesas */
 @media (prefers-color-scheme: dark) {
-  :root:not([data-theme='light']) { --felt: #1d1713; --felt-2: #2a221c; --lattice: #c08a4e; --lattice-a: .12; --ink: #f1e7d7; --ink-2: #c7b59c; --ink-3: #a39079; --danger: #f2694a; --khadag: #3b63c4; --hl: #2aa197; --teal: #1e8079; --teal-ink: #8fe0d6; --chest-shadow: 0 10px 28px #0008; color-scheme: dark }
+  :root:not([data-theme='light']) { --felt: #1d1713; --felt-2: #2a221c; --lattice: #c08a4e; --lattice-a: .12; --ink: #f1e7d7; --ink-2: #c7b59c; --ink-3: #a39079; --danger: #f2694a; --khadag: #3b63c4; --hl: #2aa197; --last: #8a7448; --teal: #1e8079; --teal-ink: #8fe0d6; --chest-shadow: 0 10px 28px #0008; color-scheme: dark }
 }
-:root[data-theme='dark'] { --felt: #1d1713; --felt-2: #2a221c; --lattice: #c08a4e; --lattice-a: .12; --ink: #f1e7d7; --ink-2: #c7b59c; --ink-3: #a39079; --danger: #f2694a; --khadag: #3b63c4; --hl: #2aa197; --teal: #1e8079; --teal-ink: #8fe0d6; --chest-shadow: 0 10px 28px #0008; color-scheme: dark }
+:root[data-theme='dark'] { --felt: #1d1713; --felt-2: #2a221c; --lattice: #c08a4e; --lattice-a: .12; --ink: #f1e7d7; --ink-2: #c7b59c; --ink-3: #a39079; --danger: #f2694a; --khadag: #3b63c4; --hl: #2aa197; --last: #8a7448; --teal: #1e8079; --teal-ink: #8fe0d6; --chest-shadow: 0 10px 28px #0008; color-scheme: dark }
 
 * { box-sizing: border-box; margin: 0 }
 html, body { height: 100% }
@@ -175,7 +175,7 @@ h3 { font: 400 24px/1.15 var(--display) }
 @media (min-width: 861px) and (max-height: 820px) { .player { padding: 16px 18px; gap: 4px } .player .name { font-size: 24px } .player .clock { font-size: 40px } .player .hint { font-size: 15px } }
 @media (min-width: 861px) and (max-height: 760px) { .player { padding: 12px 16px } .player .clock { font-size: 34px } .player .name { font-size: 22px } .player .btn { min-height: 40px; padding-block: 0 } .game { padding-block: 12px } }
 .board-area { position: relative; display: grid; place-items: center; min-height: 0 }
-.board-area svg { height: 100%; aspect-ratio: 700 / 744; max-width: 100%; touch-action: manipulation; filter: drop-shadow(0 16px 22px #3b221055); transition: transform .6s cubic-bezier(.2, .8, .2, 1) }
+.board-area svg { height: 100%; aspect-ratio: 700 / 744; max-width: 100%; touch-action: none; filter: drop-shadow(0 16px 22px #3b221055); transition: transform .6s cubic-bezier(.2, .8, .2, 1) }
 .board-area svg.flip { transform: rotate(180deg) }
 .over { position: absolute; inset: 8% 10%; display: grid; place-content: center; gap: 14px; text-align: center; padding: 28px; border-radius: 18px; background: color-mix(in srgb, var(--felt-2) 94%, transparent); box-shadow: 0 24px 60px #0006 }
 .over h2 { font-size: clamp(30px, 3.4vw, 46px) }
@@ -195,7 +195,7 @@ h3 { font: 400 24px/1.15 var(--display) }
 .edge.route { stroke: var(--hl); stroke-width: 8; opacity: 0; transition: opacity .2s }
 .edge.route.on { opacity: 1 }
 .hole { fill: var(--mdf) } .rim { fill: none; stroke: var(--burn); stroke-width: 2.6 }
-.node.last .rim { stroke: var(--hl); stroke-width: 5 }
+.node.last .rim { stroke: var(--last); stroke-width: 5; opacity: .75 }
 .hit { fill: transparent; cursor: pointer }
 .hit:focus { outline: none }
 .hit:focus-visible { stroke: var(--hl); stroke-width: 6 }
