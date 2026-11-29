@@ -19,7 +19,8 @@ Resolvido em 2026-11-28: contraste, jogar pelo teclado, inglês, história expan
 - Página dedicada (`#/bots`): bot contra bot em lote, bot contra humano, estatísticas, **comparar presets** (equilíbrio das regras), treino e ajuste; modelos salvos em arquivo.
 - Jogar dos dois lados (tabuleiro assimétrico).
 - **Barra de força da posição** de cada jogador, ao lado do tabuleiro, quando houver bot. O layout da partida já reserva o espaço.
-- Na home, ativar "Jogador × Bot" e "Laboratório de bots" (hoje "em breve").
+- Em Nova série, ativar a opção **Adversário: Bot** (hoje "em breve") e deixar escolher qual bot. Jogar contra pessoa ou bot é o mesmo fluxo ("Jogar"); não há tela separada.
+- Na home, ativar "Laboratório de bots" (hoje "em breve").
 - **Jogador sem lance legal:** hoje a partida termina e registra `console.warn('[jarmo] no-moves', estado)`. Analisar quando os bots esbarrarem nessa situação.
 
 ## Depois da validação do todo

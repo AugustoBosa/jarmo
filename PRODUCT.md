@@ -35,7 +35,7 @@ Jogar Jarmo e a variante Jazir no navegador, com as regras certas, e entender de
 - Tabuleiro: 25 casas (grade 5×5) ligadas por 37 linhas, grafo assimétrico; coordenadas em `src/engine/board.json`.
 - Stack: Vite + TypeScript, sem framework de UI, SVG; site estático no GitHub Pages (`AugustoBosa/jarmo`).
 - Idiomas: português e inglês (detecta o navegador; seletor em Configurações); todo texto passa por `tr()`.
-- Ordem do projeto: motor → visual (agora) → bots. Home já mostra Jogador × Bot e Laboratório de bots como "em breve".
+- Ordem do projeto: motor → visual (agora) → bots. Jogar contra pessoa ou bot é um fluxo só: a home tem uma porta "Jogar" e a Nova série escolhe o adversário (Outra pessoa ou Bot, este "em breve"). Laboratório de bots aparece como "em breve".
 - Indefinido: nome/marca do site além de "Jarmo".
 
 ## Brand Commitments

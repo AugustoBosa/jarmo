@@ -38,4 +38,5 @@ Decisões do usuário onde as fontes são omissas ou divergem. Todas estão apli
 | Hospedagem: GitHub Pages; cada push na `main` publica | 2026-11-28 |
 | Idiomas: PT e EN agora, com detecção do navegador; outros depois da validação | 2026-11-28 |
 | Home fica como está (introdução e portas; história e regras na página Regras) | 2026-11-28 |
+| Jogar contra pessoa ou bot é só "Jogar": uma porta na home; o adversário se escolhe na Nova série | 2026-11-28 |
 | Sons: lista fechada, não adicionar novos | 2026-11-28 |

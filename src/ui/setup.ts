@@ -22,7 +22,11 @@ export function setupView(): View {
       <label class="field"><span>${tr('Jogo', 'Game')}</span>
         ${seg('game', [['jarmo', 'Jarmo'], ['jazir', 'Jazir']], 'jarmo')}
         <small data-game-note></small></label>
-      <div class="field"><span>${tr('Jogadores', 'Players')}</span>
+      <div class="field"><span>${tr('Adversário', 'Opponent')}</span>
+        <div class="seg" role="radiogroup">
+          <input type="radio" id="opponent-0" name="opponent" value="human" checked><label for="opponent-0">${tr('Outra pessoa', 'Another person')}</label>
+          <input type="radio" id="opponent-1" name="opponent" value="bot" disabled><label for="opponent-1">${tr('Bot', 'Bot')} <span class="soon">${tr('em breve', 'coming soon')}</span></label>
+        </div>
         <div class="names">
           <label>${tr('Jogador A', 'Player A')}<input type="text" name="nameA" maxlength="24" placeholder="${tr('Jogador A', 'Player A')}"></label>
           <label>${tr('Jogador B', 'Player B')}<input type="text" name="nameB" maxlength="24" placeholder="${tr('Jogador B', 'Player B')}"></label>

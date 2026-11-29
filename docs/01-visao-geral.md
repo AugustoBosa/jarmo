@@ -24,7 +24,7 @@ O tabuleiro é **assimétrico**: as ligações não são iguais para os dois lad
 
 ## Fora do escopo agora
 
-- Bots e laboratório de bots: fase 3 ([10](10-roadmap.md)). Na home aparecem como "em breve".
+- Bots e laboratório de bots: fase 3 ([10](10-roadmap.md)). Hoje a Nova série já mostra **Adversário: Outra pessoa | Bot** (bot "em breve"), e a home mostra o laboratório como "em breve".
 - Jogo online, contas, outros idiomas além de PT e EN.
 
 Próximo: [02 Regras do Jarmo](02-regras-jarmo.md).
