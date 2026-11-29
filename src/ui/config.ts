@@ -33,6 +33,7 @@ export function configView(): View {
       <section class="chest">
         <h2>${tr('Tabuleiro', 'Board')}</h2>
         <label class="switch"><span>${tr('Mostrar destinos ao escolher uma peça', 'Show destinations when a piece is picked')}</span><input type="checkbox" name="showTargets"${s.showTargets ? ' checked' : ''}></label>
+        <label class="switch"><span>${tr('Anel laranja nas peças que podem mover', 'Orange ring on pieces that can move')}</span><input type="checkbox" name="showMovable"${s.showMovable ? ' checked' : ''}></label>
         <label class="switch"><span>${tr('Girar o tabuleiro para quem está na vez', 'Turn the board toward the player to move')}<br><small class="meta">${tr('Útil com o celular deitado na mesa entre os dois.', 'Handy with the phone flat between both players.')}</small></span><input type="checkbox" name="rotate"${s.rotate ? ' checked' : ''}></label>
         <label class="switch"><span>${tr('Sons das peças ao mover e capturar', 'Piece sounds on moves and captures')}</span><input type="checkbox" name="sound"${s.sound ? ' checked' : ''}></label>
       </section>
@@ -65,6 +66,7 @@ export function configView(): View {
       theme: (main.querySelector<HTMLInputElement>('[name="theme"]:checked')!.value) as Settings['theme'],
       motion: f('motion').checked,
       showTargets: f('showTargets').checked,
+      showMovable: f('showMovable').checked,
       rotate: f('rotate').checked,
       sound: f('sound').checked,
       lang: (main.querySelector<HTMLInputElement>('[name="lang"]:checked')!.value) as Settings['lang'],

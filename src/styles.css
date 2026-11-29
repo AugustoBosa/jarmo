@@ -208,6 +208,8 @@ h3 { font: 400 24px/1.15 var(--display) }
 .piece.selected .body { stroke: var(--hl); stroke-width: 6 }
 .piece.gone { opacity: 0 }
 .piece.movable { cursor: pointer }
+.piece .halo { fill: none; stroke: #e07b1a; stroke-width: 5; opacity: 0; pointer-events: none; transition: opacity .2s }
+.halos .piece.movable:not(.selected) .halo { opacity: .9 }
 .hit.grab { cursor: grab; touch-action: none }
 .board-area svg { user-select: none; -webkit-user-select: none }
 .piece .shadow { fill: #0004; transition: transform .2s, opacity .2s }

@@ -5,6 +5,7 @@ export interface Settings {
   theme: 'system' | 'light' | 'dark'
   motion: boolean // animações
   showTargets: boolean // mostrar destinos legais
+  showMovable: boolean // anel laranja nas peças que podem mover
   rotate: boolean // girar o tabuleiro para quem está na vez
   sound: boolean // som ao mover e capturar
   lang: 'auto' | 'pt' | 'en' // idioma; auto = do navegador
@@ -12,7 +13,7 @@ export interface Settings {
 }
 
 const KEY = 'jarmo.settings'
-const DEFAULTS: Settings = { theme: 'system', motion: true, showTargets: true, rotate: false, sound: true, lang: 'auto', lastClock: null }
+const DEFAULTS: Settings = { theme: 'system', motion: true, showTargets: true, showMovable: true, rotate: false, sound: true, lang: 'auto', lastClock: null }
 
 export function loadSettings(): Settings {
   try {

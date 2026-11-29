@@ -86,6 +86,7 @@ export function createBoard(jasirEdge: boolean, onNode?: (n: NodeId) => void): B
     if (g) return g
     g = el('g', { class: 'piece' }, piecesG)
     el('ellipse', { cx: 2, cy: 12, rx: 27, ry: 25, class: 'shadow' }, g)
+    el('circle', { cx: 0, cy: 4, r: 33, class: 'halo' }, g)
     const lift = el('g', { class: 'lift' }, g)
     el('circle', { cx: 0, cy: 7, r: 25, class: 'side' }, lift)
     el('circle', { cx: 0, cy: 0, r: 25, class: 'body' }, lift)
@@ -99,6 +100,7 @@ export function createBoard(jasirEdge: boolean, onNode?: (n: NodeId) => void): B
   function update(s: GameState, ui: BoardUi) {
     shown = { s, ui }
     svg.classList.toggle('flip', ui.flip)
+    svg.classList.toggle('halos', loadSettings().showMovable)
     if (hitEls.size) {
       const movableAt = (n: NodeId) => s.pieces.some((p) => p.at === n && p.status === 'board' && ui.movable.includes(p.id))
       focusN ??= NODES.find(movableAt) ?? NODES[0]
