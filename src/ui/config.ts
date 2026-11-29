@@ -21,8 +21,8 @@ export function configView(): View {
   main.className = 'page config'
   main.innerHTML = `
     <div class="config-form">
-      <h1>${tr('Configurações', 'Settings')}</h1>
-      <p class="lead">${tr('Valem para este aparelho. Regras, partidas e relógio se escolhem antes de cada série.', 'Saved on this device. Rules, games and clock are chosen before each series.')}</p>
+      <header class="chest head"><h1>${tr('Configurações', 'Settings')}</h1>
+      <p class="lead">${tr('Valem para este aparelho. Regras, partidas e relógio se escolhem antes de cada série.', 'Saved on this device. Rules, games and clock are chosen before each series.')}</p></header>
       <section class="chest">
         <h2>${tr('Aparência', 'Appearance')}</h2>
         <div class="field"><span>${tr('Tema', 'Theme')}</span>

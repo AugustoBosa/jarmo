@@ -8,7 +8,8 @@
 
 ## Contraste
 
-Todo texto passa de 4,5:1 (WCAG AA) nos temas dia e noite; texto grande, 3:1. Medido em 2026-11-28 com varredura das 5 telas. Ao mudar uma cor, medir de novo.
+- **Nenhum texto fica direto sobre a textura** (feltro com treliça). Todo texto vai num card liso (`.chest`, `.chest.head`, ou o fundo `--felt-2` do formulário de Nova série e do texto de Regras). Pedido do usuário: a textura atrapalha a leitura.
+- Todo texto passa de 4,5:1 (WCAG AA) nos temas dia e noite; texto grande, 3:1. Medido em 2026-11-28 com varredura das 5 telas. Ao mudar uma cor ou criar uma tela, medir de novo e conferir que nenhum texto ficou sem card.
 
 ## Layout
 

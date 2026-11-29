@@ -9,11 +9,11 @@ export function homeView(): View {
   main.className = 'page home'
   main.innerHTML = `
     <section class="intro">
-      <h1>Jarmo</h1>
+      <header class="chest head"><h1>Jarmo</h1>
       <p class="lead">${tr(
         'Um jogo de estratégia mongol para duas pessoas. Cada uma tem cinco arqueiros e tenta levá-los até o acampamento inimigo, capturando pelo caminho. Inclui o Jazir, a variante em que ninguém recua.',
         'A Mongolian strategy game for two. Each player has five archers and tries to bring them to the enemy camp, capturing along the way. Includes Jazir, the variant where nobody retreats.',
-      )}</p>
+      )}</p></header>
       <div class="doors">
         <a class="door main" href="#/novo"><b>${tr('Jogador × Jogador', 'Player vs Player')}</b><span>${tr('Duas pessoas no mesmo aparelho, em série de partidas', 'Two people on one device, in a series of games')}</span></a>
         <a class="door" href="#/regras"><b>${tr('Regras', 'Rules')}</b><span>${tr('Jarmo, Jazir e a história do jogo', 'Jarmo, Jazir and the game’s history')}</span></a>
