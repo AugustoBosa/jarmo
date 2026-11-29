@@ -4,33 +4,19 @@
 
 Ordem fixa: **1. motor** → **2. visual** → **3. bots**. Não pular fases.
 
-## Agora (fase 2, visual)
+## Agora (fase 2 fechada; próxima: fase 3)
 
 | Item | Estado |
 |---|---|
-| Aprovação do visual pelo usuário | **Aguardando.** Fecha a fase 2 |
+| Aprovação do visual pelo usuário | **Aprovado em 2026-11-29.** Próximo: fase 3 (bots) |
 
 Resolvido em 2026-11-28: contraste, jogar pelo teclado, inglês, história expandida, sons ouvidos, home (fica como está).
 
 Feito em 2026-11-29 (publicado, commits `0b02fc9` e `fa3d663`): arrastar no celular (`touch-action: none` no tabuleiro); aro do último lance em dourado apagado, diferente do verde dos destinos; anel laranja nas peças da vez que podem mover, com opção em Configurações → Tabuleiro (padrão ligada); legenda da página Regras com o anel laranja.
 
-### Para testar / pendente de confirmação
+Testado e aprovado pelo usuário em 2026-11-29: arrastar no celular, dourado do último lance, anel laranja e seu botão. **Visual aprovado: fase 2 fechada.** A prévia de Configurações mostra o anel laranja e o aro do último lance.
 
-| Item | Como confirmar |
-|---|---|
-| Arrastar a peça no celular real | Abrir o site no celular e arrastar; se ainda falhar, investigar `pointercancel` e a rolagem da página |
-| Dourado do último lance está apagado o bastante? | Olhar no celular e no desktop, tema claro e noite |
-| Anel laranja: contraste sobre a peça amarela; botão de desligar funciona | Ligar e desligar em Configurações e olhar o tabuleiro |
-
-### Melhorias de acabamento (sem dono, baixo risco)
-
-| Melhoria | Por quê |
-|---|---|
-| Rodar `/graphify . --update` com Haiku nos commits de 2026-11-29 | O hook só faz a parte AST; a extração semântica dos docs não rodou |
-| Decidir o que fazer com a mudança solta no `CLAUDE.md` (bloco "Regras globais", vinda de ferramenta externa, não commitada) | Aparece como modificado |
-| Prévia do tabuleiro em Configurações mostrar o anel laranja e o aro do último lance | Hoje só mostra destinos |
-
-## Depois do visual aprovado (fase 3, bots)
+## Fase 3, bots (próxima)
 
 - Reutilizar `legalMoves`/`applyMove`/`score`; o bot recebe a `RuleConfig` do preset.
 - Sequência: aleatório → heurísticas → minimax/alfa-beta → MCTS → aprendizado por reforço/self-play.

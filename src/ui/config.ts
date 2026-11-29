@@ -55,7 +55,7 @@ export function configView(): View {
     const targets: Target[] = st.showTargets
       ? legalMoves(state).flatMap((m) => (m.kind === 'step' && m.pieceId === sel.id ? [{ to: m.to, kind: m.capture ? 'capture' : 'step' } as Target] : []))
       : []
-    board.update(state, { selected: sel.id, from: '20', targets, last: ['40', '21'], flip: st.rotate, movable: [] })
+    board.update(state, { selected: sel.id, from: '20', targets, last: ['40', '21'], flip: st.rotate, movable: [...new Set(legalMoves(state).flatMap((m) => (m.kind === 'step' ? [m.pieceId] : [])))] })
   }
   preview(s)
 

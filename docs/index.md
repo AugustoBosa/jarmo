@@ -7,8 +7,8 @@ Site estático (Vite + TypeScript + SVG) com o jogo de tabuleiro **Jarmo** e a v
 | Fase | Estado |
 |---|---|
 | 1. Motor e funcionalidade | Pronta e validada pelo usuário |
-| 2. Visual | Pronta; falta o usuário aprovar como final |
-| 3. Bots | Ainda não começou (só depois do visual aprovado) |
+| 2. Visual | Pronta e aprovada em 2026-11-29 |
+| 3. Bots | Próxima; ainda não começou |
 
 O que está em aberto: [10 Roadmap](10-roadmap.md).
 
