@@ -40,4 +40,3 @@ Every push to `main` deploys to GitHub Pages (`.github/workflows/pages.yml`).
 
 - `src/engine/`: pure TypeScript engine (rules, board in `board.json`), deterministic and ready for bots.
 - `src/`: Vite + TypeScript + SVG interface, no UI framework.
-- `docs/`: research on rules, variants, history and sources, in Portuguese ([index](docs/index.md)).

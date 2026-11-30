@@ -38,4 +38,3 @@ Cada push na `main` publica no GitHub Pages (`.github/workflows/pages.yml`).
 
 - `src/engine/`: motor puro em TypeScript (regras, tabuleiro em `board.json`), determinístico e pronto para bots.
 - `src/`: interface em Vite + TypeScript + SVG, sem framework de UI.
-- `docs/`: pesquisa de regras, variações, história e fontes ([índice](docs/index.md)).
