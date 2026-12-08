@@ -3,7 +3,9 @@ import { applyMove, campCount, legalMoves, score, timeout, type GameState, type 
 import { opponent, type NodeId, type Side } from '../engine/board'
 import { seriesWinner, totals, type Player } from '../engine/series'
 import { elapsed, pause, press, start, tick } from '../clock'
-import { match, playerOf, recordResult, startGame } from '../match'
+import { isBotTurn, match, playerOf, presetOf, recordResult, startGame } from '../match'
+import { BOTS } from '../bots/bot'
+import { idbStore } from '../bots/store-idb'
 import { loadSettings } from '../settings'
 import { createBoard, type Target } from './board'
 import { play, type SoundName } from './sound'
@@ -62,6 +64,7 @@ export function gameView(): View {
 
   function act(mv: Move) {
     const before = m.state
+    m.table.entry(before) // toda posição jogada entra na tabela de posições
     m.undo.push(before)
     m.state = applyMove(before, mv)
     selected = null
@@ -84,7 +87,7 @@ export function gameView(): View {
 
   function onNode(n: NodeId) {
     const s = m.state
-    if (s.result) return
+    if (s.result || isBotTurn()) return
     const moves = legalMoves(s)
     const re = moves.find((x) => x.kind === 'reenter' && x.to === n)
     if (re) return act(re)
@@ -125,7 +128,12 @@ export function gameView(): View {
       <div class="off">${'<i></i>'.repeat(off)}${'<i class="dead"></i>'.repeat(dead)}<span>${off ? tr('{n} fora do tabuleiro', '{n} off the board', { n: off }) : ''}${dead ? (off ? ' · ' : '') + tr('{n} fora do jogo', '{n} out of the game', { n: dead }) : ''}</span></div>
       <p class="hint">${hint}</p>
       <div class="actions"></div>`
-    if (!active) return
+    if (active && isBotTurn()) {
+      const thinking = tr('O bot está pensando…', 'The bot is thinking…')
+      el.querySelector('.hint')!.textContent = thinking
+      main.querySelector('.actbar')!.innerHTML = `<span>${thinking}</span>`
+    }
+    if (!active || isBotTurn()) return
     const bar = main.querySelector('.actbar')!
     bar.innerHTML = `<span>${hint}</span><div class="actions"></div>`
     const targets = [el.querySelector('.actions')!, bar.querySelector('.actions')!]
@@ -133,7 +141,8 @@ export function gameView(): View {
       for (const actions of targets) { const b = document.createElement('button'); b.className = 'btn ' + cls; b.textContent = label; b.disabled = disabled; b.addEventListener('click', fn); actions.append(b) }
     }
     if (moves.some((x) => x.kind === 'skip-reentry')) btn(tr('Não repor', 'Skip re-entry'), 'lacquer', () => act({ kind: 'skip-reentry' }))
-    if (!m.clock) btn(tr('Desfazer', 'Undo'), '', () => { m.state = m.undo.pop()!; selected = null; render(); sfx('undo') }, !m.undo.length)
+    // contra bot, desfaz até voltar à vez da pessoa
+    if (!m.clock) btn(tr('Desfazer', 'Undo'), '', () => { do m.state = m.undo.pop()!; while (m.config.bot && m.undo.length && playerOf(m.state.turn) === 'B'); selected = null; render(); sfx('undo') }, !m.undo.length)
     if (moves.some((x) => x.kind === 'end-game')) btn(tr('Encerrar partida', 'End game'), '', () => act({ kind: 'end-game' }))
     btn(tr('Desistir', 'Resign'), 'lacquer', resign)
   }
@@ -178,6 +187,8 @@ export function gameView(): View {
     if (s.result) main.querySelector('.actbar')!.replaceChildren()
     if (!s.result) return
     recordResult()
+    m.table.entry(s)
+    m.table.flush(idbStore(presetOf(m.config))).catch((e) => console.warn('[jarmo] tabela de posições', e))
     const r = s.result
     if (r.reason === 'no-moves') console.warn('[jarmo] no-moves', JSON.stringify(s))
     const winner = r.winner ? m.config.names[playerOf(r.winner)] : null
@@ -232,6 +243,14 @@ export function gameView(): View {
     history(s)
     seriesSlot()
     overlay(s)
+    if (isBotTurn() && !botTimer) botTimer = window.setTimeout(botMove, 450)
+  }
+
+  // lance do bot com uma pausa curta, para a pessoa ver o tabuleiro mudar
+  let botTimer = 0
+  function botMove() {
+    botTimer = 0
+    if (isBotTurn()) act(BOTS[m.config.bot!].pick(m.state, m.table, m.rand))
   }
 
   function startClock() {
@@ -271,6 +290,6 @@ export function gameView(): View {
   raf = requestAnimationFrame(loop)
   return {
     main, slot,
-    dispose() { cancelAnimationFrame(raf); document.removeEventListener('visibilitychange', onVis); if (m.clock && !m.state.result) m.clock = pause(m.clock, performance.now()) },
+    dispose() { cancelAnimationFrame(raf); clearTimeout(botTimer); document.removeEventListener('visibilitychange', onVis); if (m.clock && !m.state.result) m.clock = pause(m.clock, performance.now()) },
   }
 }

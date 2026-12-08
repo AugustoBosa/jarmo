@@ -79,9 +79,27 @@ function backForthRun(s: GameState, side: Side): number {
   return run
 }
 
+// Lance de vai-e-volta que a regra 'block' proíbe agora; null se nenhum.
+// A tabela de posições guarda lances sem histórico e usa isto para filtrar.
+export function blockedStep(s: GameState): { pieceId: string; from: NodeId; to: NodeId } | null {
+  const rep = s.rules.repetition
+  if (s.phase !== 'move' || rep.kind !== 'block' || backForthRun(s, s.turn) < rep.moves) return null
+  const last = s.history.filter((h) => h.side === s.turn).at(-1)?.move
+  return last?.kind === 'step' ? { pieceId: last.pieceId, from: last.to, to: last.from } : null
+}
+
 // Lances de jogo sem desistir: fim de partida ('no-moves') usa esta lista
 function playableMoves(s: GameState): Move[] {
-  if (s.phase !== 'move') return reentryMoves(s)
+  const { free, protectedCaps, end } = moveParts(s)
+  const base = free.length > 0 ? free : protectedCaps
+  // Perdedor pode encerrar: fica no fim e não conta para a proteção
+  return end ? [...base, { kind: 'end-game' }] : base
+}
+
+// Partes da lista de lances: livres, capturas protegidas (só valem sem lance livre) e se pode encerrar.
+// Exportada para a tabela de posições guardar as capturas protegidas também.
+export function moveParts(s: GameState): { free: Move[]; protectedCaps: Move[]; end: boolean } {
+  if (s.phase !== 'move') return { free: reentryMoves(s), protectedCaps: [], end: false }
 
   // repetição 'block': o lance que estende um vai-e-volta de N é ilegal
   const rep = s.rules.repetition
@@ -113,13 +131,8 @@ function playableMoves(s: GameState): Move[] {
   }
   // Jazir: repor é o lance do turno, então conta como lance livre
   if (s.rules.reentry === 'turn-cost') free.push(...reentryMoves(s))
-  const base = free.length > 0 ? free : protectedCaps
-  // Perdedor pode encerrar: fica no fim e não conta para a proteção
-  if (s.rules.loserMayEnd) {
-    const sc = score(s)
-    if (sc[s.turn] < sc[opponent(s.turn)]) return [...base, { kind: 'end-game' }]
-  }
-  return base
+  const sc = score(s)
+  return { free, protectedCaps, end: s.rules.loserMayEnd && sc[s.turn] < sc[opponent(s.turn)] }
 }
 
 // Desistir fica sempre no fim, em qualquer fase

@@ -1,0 +1,141 @@
+import { describe, expect, it } from 'vitest'
+import { applyMove, legalMoves, newGame } from '../engine/game'
+import { PRESETS, type PresetId } from '../engine/rules'
+import { rng } from '../engine/rng'
+import { decode, encode, keyOf, stateOf } from './position-key'
+import { PositionTable, mergeRecord, parseJSONL, codeMove, moveCode } from './position-table'
+import { playGame, randomBot } from './bot'
+import { perft } from './perft'
+
+const IDS = Object.keys(PRESETS) as PresetId[]
+
+describe('chave da posição', () => {
+  it('ida e volta em posições de partidas aleatórias', () => {
+    const rand = rng(7)
+    for (const id of IDS) {
+      let s = newGame(PRESETS[id], 'bottom')
+      for (let i = 0; i < 200 && !s.result; i++) {
+        const key = encode(s)
+        expect(keyOf(decode(key))).toBe(key)
+        expect(encode(stateOf(key, s.rules, s.turn))).toBe(key)
+        const moves = legalMoves(s).filter((m) => m.kind !== 'resign')
+        s = applyMove(s, moves[Math.floor(rand() * moves.length)])
+      }
+    }
+  })
+
+  it('posição inicial: lados diferentes, chaves diferentes por peça promovida', () => {
+    const s = newGame(PRESETS['jarmo-brainking'], 'bottom')
+    const t = structuredClone(s)
+    t.pieces[0].promoted = true
+    expect(encode(t)).not.toBe(encode(s))
+  })
+})
+
+describe('tabela de posições', () => {
+  it('lances da tabela = lances do motor (sem desistir), em toda posição das partidas', () => {
+    const rand = rng(11)
+    for (const id of IDS) {
+      const table = new PositionTable()
+      let s = newGame(PRESETS[id], 'top')
+      for (let i = 0; i < 300 && !s.result; i++) {
+        const fromTable = table.moves(s).map((m) => JSON.stringify(m)).sort()
+        const fromEngine = legalMoves(s).filter((m) => m.kind !== 'resign').map((m) => JSON.stringify(m)).sort()
+        expect(fromTable).toEqual(fromEngine)
+        s = applyMove(s, randomBot.pick(s, table, rand))
+      }
+    }
+  })
+
+  it('código do lance volta ao mesmo lance', () => {
+    const s = newGame(PRESETS['jasir-oca'], 'bottom')
+    for (const m of legalMoves(s)) expect(codeMove(s, moveCode(m))).toEqual(m)
+  })
+
+  it('nota mais funda substitui a mais rasa; merge junta entradas', () => {
+    const table = new PositionTable()
+    const s = newGame(PRESETS['jarmo-brainking'], 'bottom')
+    table.putEval(s, 'x', { top: 1, bottom: -1, depth: 3 })
+    table.putEval(s, 'x', { top: 9, bottom: -9, depth: 1 })
+    expect(table.getEval(s, 'x')?.top).toBe(1)
+    expect(table.getEval(s, 'x', 4)).toBeUndefined()
+    expect(table.getEval(s, 'material')).toEqual({ top: 5, bottom: 5, depth: 0 })
+    const other = new PositionTable()
+    other.entry({ ...s, turn: 'top' })
+    const [a] = parseJSONL(table.toJSONL())
+    const [b] = parseJSONL(other.toJSONL())
+    expect(Object.keys(mergeRecord(a, b).turns).sort()).toEqual(['bottom', 'top'])
+  })
+})
+
+describe('B0 aleatório', () => {
+  it('1.000 partidas sem travar nos 2 presets padrão', () => {
+    for (const id of ['jarmo-brainking', 'jasir-oca'] as PresetId[]) {
+      const table = new PositionTable()
+      const rand = rng(1)
+      for (let g = 0; g < 500; g++) {
+        const r = playGame(PRESETS[id], g % 2 ? 'top' : 'bottom', { top: randomBot, bottom: randomBot }, table, rand)
+        expect(r.capped).toBe(false)
+      }
+    }
+  }, 120_000)
+})
+
+describe('perft', () => {
+  it('profundidade 1 a 4 nos 8 presets (mudou? o gerador de lances mudou)', () => {
+    const out: Record<string, number[]> = {}
+    for (const id of IDS) out[id] = [1, 2, 3, 4].map((d) => perft(newGame(PRESETS[id], 'bottom'), d))
+    expect(out).toMatchInlineSnapshot(`
+      {
+        "jarmo-bead": [
+          10,
+          110,
+          1105,
+          11884,
+        ],
+        "jarmo-brainking": [
+          10,
+          110,
+          1210,
+          14189,
+        ],
+        "jarmo-hidden": [
+          10,
+          110,
+          1210,
+          14189,
+        ],
+        "jarmo-ludos": [
+          10,
+          110,
+          1215,
+          14294,
+        ],
+        "jarmo-oca": [
+          10,
+          110,
+          1210,
+          14189,
+        ],
+        "jasir-hidden": [
+          10,
+          110,
+          1056,
+          11104,
+        ],
+        "jasir-oca": [
+          10,
+          110,
+          1034,
+          10754,
+        ],
+        "jasyr-ludos": [
+          10,
+          110,
+          1076,
+          11405,
+        ],
+      }
+    `)
+  }, 120_000)
+})

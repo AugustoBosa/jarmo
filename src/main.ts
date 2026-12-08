@@ -6,6 +6,7 @@ import { setupView } from './ui/setup'
 import { gameView } from './ui/game'
 import { rulesView } from './ui/rules'
 import { configView } from './ui/config'
+import { botsView } from './ui/bots'
 
 // Uma página, rotas por hash. Cada tela devolve seu conteúdo e, se quiser, algo para o lado direito da viga.
 export interface View { main: HTMLElement; slot?: HTMLElement; dispose?: () => void }
@@ -16,6 +17,7 @@ const routes: Record<string, () => View> = {
   jogo: gameView,
   regras: rulesView,
   config: configView,
+  bots: botsView,
 }
 
 applySettings(loadSettings())
@@ -28,6 +30,7 @@ function nav(route: string): string {
     ['', tr('Início', 'Home')],
     ['novo', tr('Jogar', 'Play')],
     ['regras', tr('Regras', 'Rules')],
+    ['bots', tr('Bots', 'Bots')],
     ['config', tr('Configurações', 'Settings')],
   ]
   const active = route === 'jogo' ? 'novo' : route

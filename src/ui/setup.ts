@@ -8,6 +8,9 @@ import type { View } from '../main'
 const seg = (name: string, opts: [string, string][], checked: string) =>
   `<div class="seg" role="radiogroup">${opts.map(([v, l], i) => `<input type="radio" id="${name}-${i}" name="${name}" value="${v}"${v === checked ? ' checked' : ''}><label for="${name}-${i}">${l}</label>`).join('')}</div>`
 
+// bots jogáveis; nome mostrado como Jogador B
+const botNames = (): [string, string][] => [['b0', tr('Bot Aleatório', 'Random bot')]]
+
 const sideName = (side: string) => (side === 'bottom' ? tr('Baixo', 'Bottom') : tr('Cima', 'Top'))
 
 export function setupView(): View {
@@ -25,8 +28,9 @@ export function setupView(): View {
       <div class="field"><span>${tr('Adversário', 'Opponent')}</span>
         <div class="seg" role="radiogroup">
           <input type="radio" id="opponent-0" name="opponent" value="human" checked><label for="opponent-0">${tr('Outra pessoa', 'Another person')}</label>
-          <input type="radio" id="opponent-1" name="opponent" value="bot" disabled><label for="opponent-1">${tr('Bot', 'Bot')} <span class="soon">${tr('em breve', 'coming soon')}</span></label>
+          <input type="radio" id="opponent-1" name="opponent" value="bot"><label for="opponent-1">${tr('Bot', 'Bot')}</label>
         </div>
+        <div class="bot-pick" hidden>${seg('bot', botNames(), 'b0')}<small>${tr('B0 sorteia um lance legal. É o primeiro bot da trilha; os próximos ficam mais fortes.', 'B0 picks a random legal move. It is the first bot on the track; the next ones get stronger.')}</small></div>
         <div class="names">
           <label>${tr('Jogador A', 'Player A')}<input type="text" name="nameA" maxlength="24" placeholder="${tr('Jogador A', 'Player A')}"></label>
           <label>${tr('Jogador B', 'Player B')}<input type="text" name="nameB" maxlength="24" placeholder="${tr('Jogador B', 'Player B')}"></label>
@@ -53,12 +57,18 @@ export function setupView(): View {
     </aside>`
   const form = main.querySelector('form')!
   const val = (n: string) => (form.elements.namedItem(n) as RadioNodeList).value
+  const botName = () => botNames().find(([id]) => id === val('bot'))![1]
 
   function refresh() {
     const games = Number(val('games'))
     const starter = val('starter') as 'random' | Player
     const nameA = (form.elements.namedItem('nameA') as HTMLInputElement).value.trim() || tr('Jogador A', 'Player A')
-    const nameB = (form.elements.namedItem('nameB') as HTMLInputElement).value.trim() || tr('Jogador B', 'Player B')
+    const vsBot = val('opponent') === 'bot'
+    const inputB = form.elements.namedItem('nameB') as HTMLInputElement
+    inputB.disabled = vsBot
+    inputB.placeholder = vsBot ? botName() : tr('Jogador B', 'Player B')
+    ;(main.querySelector('.bot-pick') as HTMLElement).hidden = !vsBot
+    const nameB = vsBot ? botName() : inputB.value.trim() || tr('Jogador B', 'Player B')
     // prévia com o 1º a começar = A (no sorteio, A ou B troca de lugar com a mesma estrutura)
     let s: Series = { games, firstStarter: starter === 'B' ? 'B' : 'A', played: [] }
     const rows: string[] = []
@@ -98,8 +108,9 @@ export function setupView(): View {
       clock,
       names: {
         A: (form.elements.namedItem('nameA') as HTMLInputElement).value.trim() || tr('Jogador A', 'Player A'),
-        B: (form.elements.namedItem('nameB') as HTMLInputElement).value.trim() || tr('Jogador B', 'Player B'),
+        B: val('opponent') === 'bot' ? botName() : (form.elements.namedItem('nameB') as HTMLInputElement).value.trim() || tr('Jogador B', 'Player B'),
       },
+      bot: val('opponent') === 'bot' ? val('bot') : null,
     }
     saveSettings({ ...loadSettings(), lastClock: clock })
     startMatch(config)

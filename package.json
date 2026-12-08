@@ -6,7 +6,8 @@
     "dev": "vite",
     "build": "tsc --noEmit && vite build",
     "preview": "vite preview",
-    "test": "vitest run"
+    "test": "vitest run",
+    "lab": "rolldown scripts/lab.ts -p node -o node_modules/.cache/jarmo-lab.mjs && node node_modules/.cache/jarmo-lab.mjs"
   },
   "devDependencies": {
     "@types/node": "^26.6.11",

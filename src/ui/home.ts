@@ -18,7 +18,7 @@ export function homeView(): View {
         <a class="door main" href="#/novo"><b>${tr('Jogar', 'Play')}</b><span>${tr('Contra outra pessoa no mesmo aparelho ou contra um bot, em série de partidas', 'Against another person on this device or against a bot, in a series of games')}</span></a>
         <a class="door" href="#/regras"><b>${tr('Regras', 'Rules')}</b><span>${tr('Jarmo, Jazir e a história do jogo', 'Jarmo, Jazir and the game’s history')}</span></a>
         <a class="door" href="#/config"><b>${tr('Configurações', 'Settings')}</b><span>${tr('Tema, animações, tabuleiro', 'Theme, animation, board')}</span></a>
-        <a class="door" aria-disabled="true"><b>${tr('Laboratório de bots', 'Bot lab')}</b><span class="soon">${tr('em breve', 'coming soon')}</span></a>
+        <a class="door" href="#/bots"><b>${tr('Laboratório de bots', 'Bot lab')}</b><span>${tr('Bots jogando entre si, tabela de posições, perft', 'Bots playing each other, position table, perft')}</span></a>
       </div>
     </section>
     <div class="stage"></div>`

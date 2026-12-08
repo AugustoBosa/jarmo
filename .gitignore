@@ -28,3 +28,6 @@ docs/
 wiki/
 workflow/
 atalhos/
+
+# tabela de posições dos bots (gerada; exportar/importar pelo Laboratório)
+data/

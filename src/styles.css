@@ -326,3 +326,32 @@ dialog .actions { display: flex; gap: 10px; justify-content: flex-end; margin-to
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important } }
 /* telas bem baixas: cabeçalho e formulário de Configurações mais justos (depois do bloco de 820px) */
 @media (min-width: 861px) and (max-height: 760px) { .config-form { gap: 10px } .chest.head { padding: 10px 18px } }
+
+/* Laboratório de bots (#/bots): três cards lado a lado, cabem na tela do desktop */
+.lab { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: clamp(14px, 1.6vw, 24px); align-items: start }
+.lab > .chest.head { grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: center; gap: 8px 24px; padding-block: 14px }
+.lab > .chest.head h1 { font-size: clamp(30px, 2.6vw, 42px) }
+.lab .chest { display: grid; gap: 12px; align-content: start; min-width: 0 }
+.lab h2 { font: 400 26px/1.1 var(--display) }
+.lab h3 { font-size: 16px; color: var(--ink-2) }
+.lab .meta, .lab small { color: var(--ink-2) }
+.lab .row { display: flex; flex-wrap: wrap; gap: 10px; align-items: center }
+.lab .row label:not(.btn), .lab .preset { display: inline-flex; gap: 8px; align-items: center; font-weight: 700 }
+.lab input[type=number], .lab input[type=text], .lab select { min-height: 42px; padding: 0 10px; border-radius: 8px; border: 2px solid var(--ink-3); background: var(--felt); color: var(--ink); font: inherit }
+.lab input[type=number] { width: 9ch } .lab input[type=text] { flex: 1; min-width: 12ch; font-family: monospace }
+.lab progress { width: 100%; accent-color: var(--teal) }
+.lab .stats { font-weight: 700; font-variant-numeric: tabular-nums }
+.lab-table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; font-size: 15px }
+.lab-table th { text-align: left; color: var(--ink-2); padding: 4px }
+.lab-table td { padding: 4px; border-bottom: 1px solid color-mix(in srgb, var(--ink-3) 25%, transparent) }
+.lab-table td:not(:first-child) { text-align: right }
+.lab .explore { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr); gap: 12px; align-items: start }
+.lab .mini svg { width: 100%; height: auto; max-height: 28vh }
+.lab .entries { display: grid; gap: 10px; max-height: 28vh; overflow: auto }
+.lab .entry .moves { display: flex; flex-wrap: wrap; gap: 4px; font-size: 13px }
+.lab code { padding: 1px 5px; border-radius: 5px; background: color-mix(in srgb, var(--ink-3) 18%, transparent) }
+.lab .perft .scroll { max-height: 30vh; overflow: auto }
+@media (max-width: 1100px) { .lab { grid-template-columns: 1fr 1fr } .lab .perft { grid-column: 1 / -1 } }
+@media (max-width: 860px) { .lab { grid-template-columns: 1fr } .lab .explore { grid-template-columns: 1fr } }
+@media (min-width: 861px) and (max-height: 760px) { .lab .chest { padding: 14px 18px; gap: 10px } .lab .mini svg, .lab .entries, .lab .perft .scroll { max-height: 24vh } .lab .btn { min-height: 40px } }
+.setup .bot-pick { display: grid; gap: 6px } .setup .bot-pick[hidden] { display: none }
