@@ -53,7 +53,7 @@ export const CATALOG: BotInfo[] = [
   },
   {
     id: 'b1', code: 'B1', status: 'testing', system: 'b1',
-    name: () => tr('Guloso', 'Greedy'),
+    name: () => tr('Oportunista', 'Opportunist'),
     summary: () => tr('Olha 1 lance à frente: aplica cada lance, dá uma nota à posição nova e joga o de maior nota.', 'Looks 1 move ahead: applies each move, scores the new position and plays the best-scored one.'),
     details: {
       how: () => [

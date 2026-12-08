@@ -21,7 +21,7 @@ export const randomBot: Bot = {
 
 // B1: olha 1 lance à frente. Aplica cada lance, dá a nota b1 à posição nova (guardada na tabela) e joga a maior.
 // Empate de nota: sorteia com a semente.
-export const greedyBot: Bot = {
+export const opportunistBot: Bot = {
   id: 'b1',
   pick(s, table, rand) {
     const me = s.turn
@@ -41,7 +41,7 @@ export const greedyBot: Bot = {
   },
 }
 
-export const BOTS: Record<string, Bot> = { b0: randomBot, b1: greedyBot }
+export const BOTS: Record<string, Bot> = { b0: randomBot, b1: opportunistBot }
 
 // Confronto A × B em pares com troca de lado: a cada 2 partidas A joga uma de cada lado,
 // e quem começa alterna a cada par (em 4 partidas saem todas as combinações).

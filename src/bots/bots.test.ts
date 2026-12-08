@@ -4,7 +4,7 @@ import { DEFAULT_PRESETS, PRESETS, type PresetId } from '../engine/rules'
 import { rng } from '../engine/rng'
 import { decode, encode, keyOf, stateOf } from './position-key'
 import { PositionTable, mergeRecord, parseJSONL, codeMove, moveCode } from './position-table'
-import { greedyBot, playGame, randomBot, runMatch } from './bot'
+import { opportunistBot, playGame, randomBot, runMatch } from './bot'
 import { campDistances, evalB1 } from './eval'
 import { perft } from './perft'
 
@@ -106,7 +106,7 @@ describe('perft', () => {
   }, 120_000)
 })
 
-describe('B1 guloso', () => {
+describe('B1 Oportunista', () => {
   it('distância ao campo: 0 no campo, 2 ou mais na fileira inicial, todas as casas alcançáveis', () => {
     for (const id of IDS) {
       const d = campDistances(PRESETS[id], 'bottom')
@@ -122,7 +122,7 @@ describe('B1 guloso', () => {
 
   it('vence o B0 em pelo menos 90% das partidas, em pares com troca de lado (critério da Etapa 1)', () => {
     for (const id of IDS) {
-      const t = runMatch(PRESETS[id], greedyBot, randomBot, 1000, new PositionTable(), rng(2))
+      const t = runMatch(PRESETS[id], opportunistBot, randomBot, 1000, new PositionTable(), rng(2))
       expect(t.a.win / t.games).toBeGreaterThanOrEqual(0.9)
     }
   }, 120_000)
