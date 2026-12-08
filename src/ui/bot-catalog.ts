@@ -25,7 +25,7 @@ export const statusLabel = (s: BotStatus): string =>
 
 export const CATALOG: BotInfo[] = [
   {
-    id: 'b0', code: 'B0', status: 'testing', system: 'material',
+    id: 'b0', code: 'B0', status: 'approved', system: 'material',
     name: () => tr('Aleatório', 'Random'),
     summary: () => tr('Sorteia um lance entre os lances legais. É o piso: qualquer bot sério deve vencê-lo quase sempre.', 'Picks a random legal move. It is the floor: any serious bot should beat it almost always.'),
     details: {
@@ -51,7 +51,33 @@ export const CATALOG: BotInfo[] = [
       level: () => tr('Iniciante.', 'Beginner.'),
     },
   },
-  { id: 'b1', code: 'B1', status: 'planned', name: () => tr('Guloso', 'Greedy'), summary: () => tr('Olha 1 lance à frente e joga o de maior nota.', 'Looks 1 move ahead and plays the best-scored one.') },
+  {
+    id: 'b1', code: 'B1', status: 'testing', system: 'b1',
+    name: () => tr('Guloso', 'Greedy'),
+    summary: () => tr('Olha 1 lance à frente: aplica cada lance, dá uma nota à posição nova e joga o de maior nota.', 'Looks 1 move ahead: applies each move, scores the new position and plays the best-scored one.'),
+    details: {
+      how: () => [
+        tr('Pega os lances legais na tabela de posições.', 'Gets the legal moves from the position table.'),
+        tr('Para cada lance, monta a posição seguinte e busca a nota b1 dela na tabela; se não houver, calcula e guarda.', 'For each move, builds the next position and looks up its b1 score in the table; if missing, computes and stores it.'),
+        tr('Jarmo: nota = 10 × (meus pontos − pontos dele) − (meus passos até o campo − os dele).', 'Jarmo: score = 10 × (my points − theirs) − (my steps to the camp − theirs).'),
+        tr('Jazir (vence quem leva todas ao campo): nota = −(meus passos − os dele) − 6 se eu ficar com 1 lance ou menos (+6 se for ele). Pontos não entram: capturar encurta a corrida dele.', 'Jazir (whoever brings all pieces to camp wins): score = −(my steps − theirs) − 6 if I am left with 1 move or fewer (+6 if they are). Points are ignored: capturing shortens their race.'),
+        tr('Fim de partida vale ±1.000. Joga o lance de maior nota; empate de nota, sorteia com a semente.', 'Game end is worth ±1,000. Plays the highest-scored move; ties are drawn with the seed.'),
+      ],
+      concepts: () => [
+        [tr('Nota da posição', 'Position score'), tr('Um número que diz quão boa está a posição. Aqui, sempre do ponto de vista de Cima; para Baixo, o sinal troca.', 'A number saying how good the position is. Here always from Top’s view; for Bottom the sign flips.')],
+        [tr('Diferença de pontos', 'Point difference'), tr('Meus pontos menos os do adversário (2 por peça no campo, 1 por peça no tabuleiro). Termo principal no Jarmo.', 'My points minus theirs (2 per piece in camp, 1 per piece on board). Main term in Jarmo.')],
+        [tr('Soma zero', 'Zero-sum'), tr('O que um ganha, o outro perde. Basta uma nota para os dois lados.', 'What one gains, the other loses. One score serves both sides.')],
+        [tr('Distância ao campo', 'Distance to camp'), tr('Passos de cada peça até o campo inimigo pelas linhas do tabuleiro (busca em largura, calculada uma vez). As linhas longas deixam a fileira inicial a só 2 ou 3 passos.', 'Steps from each piece to the enemy camp along the board lines (breadth-first search, computed once). Long lines put the home row only 2 or 3 steps away.')],
+        [tr('Regra de vitória muda a nota', 'Win rule changes the score'), tr('No Jazir, capturar ajuda o adversário a terminar a corrida. A primeira nota (só pontos) vencia o B0 em 57%; seguindo a regra, passou de 90%.', 'In Jazir, capturing helps the opponent finish the race. The first score (points only) beat B0 57% of the time; following the rule, over 90%.')],
+      ],
+      ready: () => [
+        tr('Vence o B0 em pelo menos 90% das partidas, em pares com troca de lado, no Jarmo e no Jazir.', 'Beats B0 in at least 90% of games, in side-swapped pairs, in Jarmo and Jazir.'),
+        tr('Medido: Jarmo 99,5% e Jazir 92,2% (1.000 partidas, semente 2). Fica como teste automático.', 'Measured: Jarmo 99.5% and Jazir 92.2% (1,000 games, seed 2). Kept as an automatic test.'),
+      ],
+      left: () => tr('Não vê a resposta do adversário: captura uma peça mesmo quando perde outra no lance seguinte.', 'Does not see the opponent’s reply: captures a piece even when it loses another on the next move.'),
+      level: () => tr('Fácil.', 'Easy.'),
+    },
+  },
   { id: 'b2', code: 'B2', status: 'planned', name: () => tr('Monte Carlo', 'Monte Carlo'), summary: () => tr('Simula partidas inteiras para cada lance e joga o de melhor média.', 'Simulates whole games for each move and plays the best average.') },
   { id: 'b3', code: 'B3', status: 'planned', name: () => tr('Minimax', 'Minimax'), summary: () => tr('Olha 2 a 3 lances à frente, supondo o melhor do adversário.', 'Looks 2 to 3 moves ahead, assuming the opponent’s best.') },
   { id: 'b4', code: 'B4', status: 'planned', name: () => tr('Alfa-beta', 'Alpha-beta'), summary: () => tr('O minimax que corta ramos inúteis e olha mais fundo.', 'Minimax that prunes useless branches and looks deeper.') },
@@ -62,3 +88,6 @@ export const CATALOG: BotInfo[] = [
   { id: 'b9', code: 'B9', status: 'planned', name: () => tr('Aprendiz', 'Learner'), summary: () => tr('Treina sozinho, jogando contra si e contra versões antigas.', 'Trains itself, playing against itself and older versions.') },
   { id: 'b10', code: 'B10', status: 'planned', name: () => tr('Oráculo', 'Oracle'), summary: () => tr('Opcional: resultado exato de cada posição (jogo resolvido).', 'Optional: exact result of every position (solved game).') },
 ]
+
+// Bots já feitos (com características), na ordem da trilha: os que dá para escolher no Laboratório e em Nova série
+export const PLAYABLE: BotInfo[] = CATALOG.filter((b) => b.details)

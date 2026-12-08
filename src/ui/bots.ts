@@ -7,7 +7,7 @@ import { newGame } from '../engine/game'
 import { encode, stateOf } from '../bots/position-key'
 import type { EntryKey, PositionRecord } from '../bots/position-table'
 import type { LabRequest, LabResponse, TableStats, Tally } from '../bots/lab.worker'
-import { CATALOG, statusLabel, type BotInfo } from './bot-catalog'
+import { CATALOG, PLAYABLE, statusLabel, type BotInfo } from './bot-catalog'
 import { createBoard } from './board'
 import type { View } from '../main'
 
@@ -35,7 +35,7 @@ const pct = (n: number, d: number) => (d ? `${((100 * n) / d).toFixed(1)}%` : '�
 const tabLabel = (t: Tab) => ({ overview: tr('Visão geral', 'Overview'), games: tr('Partidas', 'Games'), table: tr('Tabela de posições', 'Position table'), perft: tr('Perft', 'Perft') })[t]
 
 // Histórico de lotes (resumo pequeno, por aparelho). Sem storage, vale só nesta visita.
-interface Run { bot: string; game: Game; at: number; seed: number; tally: Tally }
+interface Run { bot: string; vs?: string; game: Game; at: number; seed: number; tally: Tally } // vs ausente = contra si mesmo (lotes antigos)
 const RUNS_KEY = 'jarmo.lab.runs'
 function loadRuns(): Run[] {
   try { return JSON.parse(localStorage.getItem(RUNS_KEY) ?? '[]') as Run[] } catch { return [] }
@@ -74,12 +74,13 @@ export function botsView(): View {
       <section class="panel cols" data-panel="games" role="tabpanel">
         <div class="chest">
           <h2>${tr('Lote de partidas', 'Batch of games')}</h2>
+          <div class="row"><b>${tr('Adversário', 'Opponent')}</b><div class="seg" role="radiogroup" data-vs-pick></div></div>
           <p class="meta" data-vs></p>
           <div class="row">
             <label>${tr('Partidas', 'Games')} <input type="number" name="games" min="2" max="100000" step="2" value="1000"></label>
             <label>${tr('Semente', 'Seed')} <input type="number" name="seed" value="1"></label>
+            <button class="btn primary" data-run>${tr('Rodar', 'Run')}</button><button class="btn" data-stop disabled>${tr('Parar', 'Stop')}</button>
           </div>
-          <div class="row"><button class="btn primary" data-run>${tr('Rodar', 'Run')}</button><button class="btn" data-stop disabled>${tr('Parar', 'Stop')}</button></div>
           <progress max="1" value="0"></progress>
           <table class="lab-table" data-tally></table>
         </div>
@@ -154,8 +155,10 @@ export function botsView(): View {
     $('[data-summary]').textContent = info.summary()
     $('.tabs').innerHTML = tabsOf(info).map((t) => `<button type="button" role="tab" data-tab="${t}" aria-selected="${t === tab}">${tabLabel(t)}</button>`).join('')
     for (const p of main.querySelectorAll<HTMLElement>('[data-panel]')) p.hidden = p.dataset.panel !== tab
+    // no desktop o card da aba rola por dentro, para a página caber na tela (regra do projeto)
+    requestAnimationFrame(() => main.style.setProperty('--panel-top', `${$(`[data-panel=${tab}]`).getBoundingClientRect().top + scrollY}px`))
     if (tab === 'overview') overview()
-    if (tab === 'games') { $('[data-vs]').textContent = tr('{b} × {b}, nas regras do {g}.', '{b} × {b}, with {g} rules.', { b: `${info.code} ${info.name()}`, g: game === 'jarmo' ? 'Jarmo' : 'Jazir' }); showRuns() }
+    if (tab === 'games') { vsPick(); showRuns() }
     if (tab === 'table') { refreshStats(); lookup(startKey()); $('[data-system]').textContent = tr('Coluna de nota deste bot: {s}. As outras colunas são de outros bots.', 'This bot’s evaluation column: {s}. Other columns belong to other bots.', { s: info.system ?? '—' }) }
   }
   $('.bot-nav').addEventListener('click', (e) => {
@@ -201,42 +204,61 @@ export function botsView(): View {
     $('[data-last]').innerHTML = last ? runSummary(last) : `<p class="meta">${tr('Nenhum lote ainda neste jogo. Abra a aba Partidas.', 'No batch yet in this game. Open the Games tab.')}</p>`
   }
   const runSummary = (r: Run) => {
-    const t = r.tally, done = t.games - t.capped
-    return `<p class="stats">${tr('{n} partidas · Cima {t} · Baixo {b} · empates {d} · quem começou venceu {f} · {p} lances por partida', '{n} games · Top {t} · Bottom {b} · draws {d} · starter won {f} · {p} moves per game', { n: t.games, t: pct(t.top, done), b: pct(t.bottom, done), d: pct(t.draws, done), f: pct(t.firstWins, done), p: (t.plies / t.games).toFixed(1) })}</p>`
+    const t = r.tally, done = t.games - t.capped, v = r.vs ?? r.bot
+    const head = v !== r.bot ? `<p class="stats">${tr('Contra {b}: {w} vitórias, {d} empates, {l} derrotas · {p}% dos pontos', 'Vs {b}: {w} wins, {d} draws, {l} losses · {p}% score', { b: label(v), w: t.a.win, d: t.a.draw, l: t.a.loss, p: (100 * points(t)).toFixed(1) })}</p>` : ''
+    return head + `<p class="stats">${tr('{n} partidas · Cima {t} · Baixo {b} · empates {d} · quem começou venceu {f} · {p} lances por partida', '{n} games · Top {t} · Bottom {b} · draws {d} · starter won {f} · {p} moves per game', { n: t.games, t: pct(t.top, done), b: pct(t.bottom, done), d: pct(t.draws, done), f: pct(t.firstWins, done), p: (t.plies / t.games).toFixed(1) })}</p>`
   }
 
-  // ---- partidas
-  function showTally(t: Tally) {
+  // ---- partidas: adversário padrão = o bot anterior da trilha (a regra de avanço é vencer o anterior)
+  const label = (id: string) => { const b = CATALOG.find((x) => x.id === id)!; return `${b.code} ${b.name()}` }
+  const vs = () => (main.querySelector('[name=vs]:checked') as HTMLInputElement | null)?.value ?? info.id
+  function vsPick() {
+    const i = PLAYABLE.findIndex((b) => b.id === info.id)
+    const def = PLAYABLE[Math.max(0, i - 1)].id
+    $('[data-vs-pick]').innerHTML = PLAYABLE.map((b, k) => `<input type="radio" id="vs-${k}" name="vs" value="${b.id}"${b.id === def ? ' checked' : ''}><label for="vs-${k}">${b.code}</label>`).join('')
+    vsNote()
+  }
+  const vsNote = () => {
+    $('[data-vs]').textContent = tr('{a} × {b} no {g}, em pares com troca de lado (quem começa alterna a cada par).', '{a} × {b} in {g}, in side-swapped pairs (the starter alternates every pair).', { a: label(info.id), b: label(vs()), g: game === 'jarmo' ? 'Jarmo' : 'Jazir' })
+  }
+  $('[data-vs-pick]').addEventListener('change', vsNote)
+  const points = (t: Tally) => (t.a ? (t.a.win + t.a.draw / 2) / t.games : NaN)
+  function showTally(t: Tally, a: string, b: string) {
     const done = t.games - t.capped
-    const reasons = Object.entries(t.reasons).map(([r, n]) => `<tr><td>${tr('Fim: {r}', 'End: {r}', { r: reasonLabel(r) })}</td><td>${n}</td><td>${pct(n, done)}</td></tr>`).join('')
+    const reasons = Object.entries(t.reasons).map(([r, n]) => `${reasonLabel(r)} ${pct(n, done)}`).join(' · ')
+    const pairs = Math.floor(t.games / 2)
+    const match = a !== b ? `
+      <tr><th colspan="3">${tr('Resultado do {a} em {n} partidas', '{a} result in {n} games', { a: label(a), n: t.games })}</th></tr>
+      <tr><td>${tr('Vitórias · empates · derrotas', 'Wins · draws · losses')}</td><td>${t.a.win} · ${t.a.draw} · ${t.a.loss}</td><td>${tr('{p}% dos pontos', '{p}% score', { p: (100 * points(t)).toFixed(1) })}</td></tr>
+      <tr><td>${tr('Vitórias de Cima · de Baixo', 'Wins as Top · as Bottom')}</td><td>${t.a.winTop} · ${t.a.winBottom}</td><td></td></tr>
+      <tr><td>${tr('Pares com 0 · ½ · 1 · 1½ · 2 pontos', 'Pairs with 0 · ½ · 1 · 1½ · 2 points')}</td><td>${t.pairs.join(' · ')}</td><td>${tr('{n} pares', '{n} pairs', { n: pairs })}</td></tr>
+` : `<tr><th colspan="3">${tr('{n} partidas', '{n} games', { n: t.games })}</th></tr>`
     $('[data-tally]').innerHTML = `
-      <tr><th>${tr('Partidas', 'Games')}</th><td>${t.games}</td><td></td></tr>
-      <tr><td>${tr('Cima venceu', 'Top won')}</td><td>${t.top}</td><td>${pct(t.top, done)}</td></tr>
-      <tr><td>${tr('Baixo venceu', 'Bottom won')}</td><td>${t.bottom}</td><td>${pct(t.bottom, done)}</td></tr>
-      <tr><td>${tr('Empates', 'Draws')}</td><td>${t.draws}</td><td>${pct(t.draws, done)}</td></tr>
+${match}
+      <tr><td>${tr('Lados: Cima · Baixo · empate', 'Sides: Top · Bottom · draw')}</td><td>${pct(t.top, done)} · ${pct(t.bottom, done)}</td><td>${pct(t.draws, done)}</td></tr>
       <tr><td>${tr('Quem começou venceu', 'Starter won')}</td><td>${t.firstWins}</td><td>${pct(t.firstWins, done)}</td></tr>
-      <tr><td>${tr('Lances por partida (média)', 'Moves per game (avg)')}</td><td>${t.games ? (t.plies / t.games).toFixed(1) : '—'}</td><td></td></tr>
-      <tr><td>${tr('Partidas sem fim (cortadas em 2.000 lances)', 'Endless games (cut at 2,000 moves)')}</td><td>${t.capped}</td><td></td></tr>${reasons}`
+      <tr><td>${tr('Lances por partida · sem fim', 'Moves per game · endless')}</td><td>${t.games ? (t.plies / t.games).toFixed(1) : '—'}</td><td>${t.capped}</td></tr>
+      <tr><td colspan="3" class="meta">${tr('Fim:', 'End:')} ${reasons}</td></tr>`
   }
   function showRuns() {
     const runs = loadRuns().filter((r) => r.bot === info.id && r.game === game)
     $('[data-runs]').innerHTML = runs.length
-      ? `<tr><th>${tr('Data', 'Date')}</th><th>${tr('Partidas', 'Games')}</th><th>${tr('Semente', 'Seed')}</th><th>${tr('Cima', 'Top')}</th><th>${tr('Baixo', 'Bottom')}</th><th>${tr('Empate', 'Draw')}</th><th>${tr('Lances', 'Moves')}</th></tr>` +
-        runs.map((r) => { const t = r.tally, d = t.games - t.capped; return `<tr><td>${new Date(r.at).toLocaleString()}</td><td>${t.games}</td><td>${r.seed}</td><td>${pct(t.top, d)}</td><td>${pct(t.bottom, d)}</td><td>${pct(t.draws, d)}</td><td>${(t.plies / t.games).toFixed(1)}</td></tr>` }).join('')
+      ? `<tr><th>${tr('Data', 'Date')}</th><th>${tr('Contra', 'Vs')}</th><th>${tr('Partidas', 'Games')}</th><th>${tr('Semente', 'Seed')}</th><th>${tr('Pontos', 'Score')}</th><th>${tr('Cima', 'Top')}</th><th>${tr('Baixo', 'Bottom')}</th><th>${tr('Lances', 'Moves')}</th></tr>` +
+        runs.map((r) => { const t = r.tally, d = t.games - t.capped, v = r.vs ?? r.bot; return `<tr><td>${new Date(r.at).toLocaleString()}</td><td>${CATALOG.find((x) => x.id === v)?.code ?? v}</td><td>${t.games}</td><td>${r.seed}</td><td>${v !== r.bot ? `${(100 * points(t)).toFixed(1)}%` : '—'}</td><td>${pct(t.top, d)}</td><td>${pct(t.bottom, d)}</td><td>${(t.plies / t.games).toFixed(1)}</td></tr>` }).join('')
       : `<tr><td class="meta">${tr('Nenhum lote ainda.', 'No batches yet.')}</td></tr>`
   }
   $('[data-run]').addEventListener('click', async () => {
     const games = Math.max(2, Number($<HTMLInputElement>('[name=games]').value) || 1000)
     const seed = Number($<HTMLInputElement>('[name=seed]').value) || 1
     const bar = $<HTMLProgressElement>('progress')
-    const runBot = info.id, runGame = game
+    const runBot = info.id, runVs = vs(), runGame = game
     $<HTMLButtonElement>('[data-run]').disabled = true
     $<HTMLButtonElement>('[data-stop]').disabled = false
     try {
-      const t = await ask<Tally>({ op: 'run', preset: preset(), games, seed, bots: { top: runBot, bottom: runBot } }, (t) => { bar.value = t.games / games; showTally(t) })
+      const t = await ask<Tally>({ op: 'run', preset: preset(), games, seed, a: runBot, b: runVs }, (t) => { bar.value = t.games / games; showTally(t, runBot, runVs) })
       bar.value = t.games / games
-      showTally(t)
-      saveRun({ bot: runBot, game: runGame, at: Date.now(), seed, tally: t })
+      showTally(t, runBot, runVs)
+      saveRun({ bot: runBot, vs: runVs, game: runGame, at: Date.now(), seed, tally: t })
       if (tab === 'games') showRuns()
     } finally {
       $<HTMLButtonElement>('[data-run]').disabled = false

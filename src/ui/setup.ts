@@ -4,12 +4,14 @@ import { nextGame, recordGame, type Player, type Series } from '../engine/series
 import { startMatch, type MatchConfig } from '../match'
 import { loadSettings, saveSettings } from '../settings'
 import type { View } from '../main'
+import { PLAYABLE } from './bot-catalog'
 
 const seg = (name: string, opts: [string, string][], checked: string) =>
   `<div class="seg" role="radiogroup">${opts.map(([v, l], i) => `<input type="radio" id="${name}-${i}" name="${name}" value="${v}"${v === checked ? ' checked' : ''}><label for="${name}-${i}">${l}</label>`).join('')}</div>`
 
 // bots jogáveis; nome mostrado como Jogador B
-const botNames = (): [string, string][] => [['b0', tr('Bot Aleatório', 'Random bot')]]
+// bots já feitos, na ordem da trilha; o nome vira o do Jogador B
+const botNames = (): [string, string][] => PLAYABLE.map((b) => [b.id, `${b.code} ${b.name()}`])
 
 const sideName = (side: string) => (side === 'bottom' ? tr('Baixo', 'Bottom') : tr('Cima', 'Top'))
 
@@ -30,7 +32,7 @@ export function setupView(): View {
           <input type="radio" id="opponent-0" name="opponent" value="human" checked><label for="opponent-0">${tr('Outra pessoa', 'Another person')}</label>
           <input type="radio" id="opponent-1" name="opponent" value="bot"><label for="opponent-1">${tr('Bot', 'Bot')}</label>
         </div>
-        <div class="bot-pick" hidden>${seg('bot', botNames(), 'b0')}<small>${tr('B0 sorteia um lance legal. É o primeiro bot da trilha; os próximos ficam mais fortes.', 'B0 picks a random legal move. It is the first bot on the track; the next ones get stronger.')}</small></div>
+        <div class="bot-pick" hidden>${seg('bot', botNames(), PLAYABLE.at(-1)!.id)}<small data-bot-note></small></div>
         <div class="names">
           <label>${tr('Jogador A', 'Player A')}<input type="text" name="nameA" maxlength="24" placeholder="${tr('Jogador A', 'Player A')}"></label>
           <label>${tr('Jogador B', 'Player B')}<input type="text" name="nameB" maxlength="24" placeholder="${tr('Jogador B', 'Player B')}"></label>
@@ -68,6 +70,7 @@ export function setupView(): View {
     inputB.disabled = vsBot
     inputB.placeholder = vsBot ? botName() : tr('Jogador B', 'Player B')
     ;(main.querySelector('.bot-pick') as HTMLElement).hidden = !vsBot
+    main.querySelector('[data-bot-note]')!.textContent = PLAYABLE.find((b) => b.id === val('bot'))!.summary()
     const nameB = vsBot ? botName() : inputB.value.trim() || tr('Jogador B', 'Player B')
     // prévia com o 1º a começar = A (no sorteio, A ou B troca de lugar com a mesma estrutura)
     let s: Series = { games, firstStarter: starter === 'B' ? 'B' : 'A', played: [] }

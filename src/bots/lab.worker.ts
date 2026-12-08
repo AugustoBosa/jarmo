@@ -4,13 +4,13 @@ import { newGame } from '../engine/game'
 import { PRESETS, type PresetId } from '../engine/rules'
 import { rng } from '../engine/rng'
 import type { Side } from '../engine/board'
-import { BOTS, playGame } from './bot'
+import { BOTS, addGame, matchSlot, newTally, playGame, type Tally } from './bot'
 import { divide } from './perft'
 import { PositionTable, parseJSONL, type PositionRecord } from './position-table'
 import { idbStore } from './store-idb'
 
 export type LabRequest =
-  | { op: 'run'; preset: PresetId; games: number; seed: number; bots: Record<Side, string> }
+  | { op: 'run'; preset: PresetId; games: number; seed: number; a: string; b: string } // confronto A × B em pares com troca de lado
   | { op: 'stop' }
   | { op: 'stats'; preset: PresetId }
   | { op: 'lookup'; preset: PresetId; key: string }
@@ -20,11 +20,7 @@ export type LabRequest =
   | { op: 'clear'; preset: PresetId }
   | { op: 'perft'; preset: PresetId; depth: number }
 
-export interface Tally {
-  games: number; top: number; bottom: number; draws: number
-  firstWins: number; secondWins: number; plies: number; capped: number
-  reasons: Record<string, number>
-}
+export type { Tally }
 export type TableStats = { records: number; entries: number; evals: number }
 export type LabResponse =
   | { id: number; progress: Tally; table: TableStats }
@@ -50,21 +46,14 @@ async function run(id: number, q: Extract<LabRequest, { op: 'run' }>): Promise<T
   const t = await table(q.preset)
   const store = idbStore(q.preset)
   const rand = rng(q.seed)
-  const bots = { top: BOTS[q.bots.top], bottom: BOTS[q.bots.bottom] }
-  const tally: Tally = { games: 0, top: 0, bottom: 0, draws: 0, firstWins: 0, secondWins: 0, plies: 0, capped: 0, reasons: {} }
+  const a = BOTS[q.a], b = BOTS[q.b]
+  const tally = newTally()
   stop = false
   let last = performance.now()
   for (let g = 0; g < q.games && !stop; g++) {
-    const first: Side = g % 2 ? 'top' : 'bottom' // pares com troca de quem começa
-    const r = playGame(PRESETS[q.preset], first, bots, t, rand)
-    tally.games++
-    tally.plies += r.plies
-    if (r.capped) tally.capped++
-    else {
-      const w = r.result!.winner
-      if (w) { tally[w]++; tally[w === first ? 'firstWins' : 'secondWins']++ } else tally.draws++
-      tally.reasons[r.result!.reason] = (tally.reasons[r.result!.reason] ?? 0) + 1
-    }
+    const { aSide, first } = matchSlot(g)
+    const bots: Record<Side, typeof a> = aSide === 'top' ? { top: a, bottom: b } : { top: b, bottom: a }
+    addGame(tally, g, aSide, playGame(PRESETS[q.preset], first, bots, t, rand))
     if (g % 100 === 99) await t.flush(store)
     if (performance.now() - last > 150) {
       post({ id, progress: tally, table: t.stats() })

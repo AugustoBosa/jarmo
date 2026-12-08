@@ -4,7 +4,8 @@ import { DEFAULT_PRESETS, PRESETS, type PresetId } from '../engine/rules'
 import { rng } from '../engine/rng'
 import { decode, encode, keyOf, stateOf } from './position-key'
 import { PositionTable, mergeRecord, parseJSONL, codeMove, moveCode } from './position-table'
-import { playGame, randomBot } from './bot'
+import { greedyBot, playGame, randomBot, runMatch } from './bot'
+import { campDistances, evalB1 } from './eval'
 import { perft } from './perft'
 
 // só as regras do jogo entre pessoas (decisão 2026-12-07)
@@ -102,5 +103,27 @@ describe('perft', () => {
         ],
       }
     `)
+  }, 120_000)
+})
+
+describe('B1 guloso', () => {
+  it('distância ao campo: 0 no campo, 2 ou mais na fileira inicial, todas as casas alcançáveis', () => {
+    for (const id of IDS) {
+      const d = campDistances(PRESETS[id], 'bottom')
+      expect(d.size).toBe(25)
+      expect(d.get('02')).toBe(0)
+      for (const c of ['40', '41', '42', '43', '44']) expect(d.get(c)!).toBeGreaterThanOrEqual(2) // linhas longas: 2 a 3 passos
+    }
+  })
+
+  it('nota da posição inicial é 0 (posição simétrica)', () => {
+    for (const id of IDS) expect(Math.abs(evalB1(newGame(PRESETS[id], 'bottom')))).toBe(0)
+  })
+
+  it('vence o B0 em pelo menos 90% das partidas, em pares com troca de lado (critério da Etapa 1)', () => {
+    for (const id of IDS) {
+      const t = runMatch(PRESETS[id], greedyBot, randomBot, 1000, new PositionTable(), rng(2))
+      expect(t.a.win / t.games).toBeGreaterThanOrEqual(0.9)
+    }
   }, 120_000)
 })

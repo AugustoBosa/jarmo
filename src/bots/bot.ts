@@ -3,6 +3,7 @@ import { applyMove, newGame, type GameState, type Move, type Result } from '../e
 import type { Side } from '../engine/board'
 import type { RuleConfig } from '../engine/rules'
 import type { PositionTable } from './position-table'
+import { evalB1 } from './eval'
 
 export interface Bot {
   id: string
@@ -18,7 +19,35 @@ export const randomBot: Bot = {
   },
 }
 
-export const BOTS: Record<string, Bot> = { b0: randomBot }
+// B1: olha 1 lance à frente. Aplica cada lance, dá a nota b1 à posição nova (guardada na tabela) e joga a maior.
+// Empate de nota: sorteia com a semente.
+export const greedyBot: Bot = {
+  id: 'b1',
+  pick(s, table, rand) {
+    const me = s.turn
+    let best = -Infinity
+    let picks: Move[] = []
+    for (const m of table.moves(s)) {
+      const child = applyMove(s, m)
+      let ev = table.getEval(child, 'b1')
+      if (!ev) {
+        const v = evalB1(child)
+        ev = { top: v, bottom: -v, depth: 0 }
+        table.putEval(child, 'b1', ev)
+      }
+      if (ev[me] > best) { best = ev[me]; picks = [m] } else if (ev[me] === best) picks.push(m)
+    }
+    return picks[Math.floor(rand() * picks.length)]
+  },
+}
+
+export const BOTS: Record<string, Bot> = { b0: randomBot, b1: greedyBot }
+
+// Confronto A × B em pares com troca de lado: a cada 2 partidas A joga uma de cada lado,
+// e quem começa alterna a cada par (em 4 partidas saem todas as combinações).
+export function matchSlot(g: number): { aSide: Side; first: Side } {
+  return { aSide: g % 2 ? 'top' : 'bottom', first: Math.floor(g / 2) % 2 ? 'top' : 'bottom' }
+}
 
 export interface GameRecord { result: Result | null; plies: number; first: Side; capped: boolean }
 
@@ -32,4 +61,45 @@ export function playGame(rules: RuleConfig, first: Side, bots: Record<Side, Bot>
   }
   if (s.result) table.entry(s) // posição final também entra
   return { result: s.result, plies, first, capped: !s.result }
+}
+
+// Placar de um lote. Lados (top/bottom/quem começou) e, no confronto, o ponto de vista do bot A
+// (vitórias, empates, derrotas, por lado) e os pares: pairs[k] = pares em que A fez k meios-pontos (0..4).
+export interface Tally {
+  games: number; top: number; bottom: number; draws: number
+  firstWins: number; secondWins: number; plies: number; capped: number
+  reasons: Record<string, number>
+  a: { win: number; draw: number; loss: number; winTop: number; winBottom: number }
+  pairs: number[]
+  pairHalf: number // meios-pontos de A no par em andamento
+}
+
+export const newTally = (): Tally => ({
+  games: 0, top: 0, bottom: 0, draws: 0, firstWins: 0, secondWins: 0, plies: 0, capped: 0, reasons: {},
+  a: { win: 0, draw: 0, loss: 0, winTop: 0, winBottom: 0 }, pairs: [0, 0, 0, 0, 0], pairHalf: 0,
+})
+
+// Soma a partida g do confronto (A jogou de aSide). Partida cortada conta como empate no par.
+export function addGame(t: Tally, g: number, aSide: Side, r: GameRecord): void {
+  t.games++
+  t.plies += r.plies
+  const w = r.result?.winner ?? null
+  if (r.capped) t.capped++
+  else {
+    if (w) { t[w]++; t[w === r.first ? 'firstWins' : 'secondWins']++ } else t.draws++
+    t.reasons[r.result!.reason] = (t.reasons[r.result!.reason] ?? 0) + 1
+  }
+  if (!w) { t.a.draw++; t.pairHalf += 1 } else if (w === aSide) { t.a.win++; t.a[aSide === 'top' ? 'winTop' : 'winBottom']++; t.pairHalf += 2 } else t.a.loss++
+  if (g % 2 === 1) { t.pairs[t.pairHalf]++; t.pairHalf = 0 }
+}
+
+// Confronto inteiro, síncrono (Node e testes). O Worker usa as mesmas peças com pausas.
+export function runMatch(rules: RuleConfig, a: Bot, b: Bot, games: number, table: PositionTable, rand: () => number): Tally {
+  const t = newTally()
+  for (let g = 0; g < games; g++) {
+    const { aSide, first } = matchSlot(g)
+    const bots = aSide === 'top' ? { top: a, bottom: b } : { top: b, bottom: a }
+    addGame(t, g, aSide, playGame(rules, first, bots, table, rand))
+  }
+  return t
 }
