@@ -9,6 +9,7 @@ import type { EntryKey, PositionRecord } from '../bots/position-table'
 import type { LabRequest, LabResponse, TableStats, Tally } from '../bots/lab.worker'
 import { CATALOG, PLAYABLE, statusLabel, type BotInfo } from './bot-catalog'
 import { createBoard } from './board'
+import { B2_SIMS } from '../bots/bot'
 import type { View } from '../main'
 
 // Só as regras adotadas no jogo entre pessoas (decisão 2026-12-07): uma tabela para o Jarmo, outra para o Jazir
@@ -35,7 +36,7 @@ const pct = (n: number, d: number) => (d ? `${((100 * n) / d).toFixed(1)}%` : '�
 const tabLabel = (t: Tab) => ({ overview: tr('Visão geral', 'Overview'), games: tr('Partidas', 'Games'), table: tr('Tabela de posições', 'Position table'), perft: tr('Perft', 'Perft') })[t]
 
 // Histórico de lotes (resumo pequeno, por aparelho). Sem storage, vale só nesta visita.
-interface Run { bot: string; vs?: string; game: Game; at: number; seed: number; tally: Tally } // vs ausente = contra si mesmo (lotes antigos)
+interface Run { bot: string; vs?: string; sims?: number; game: Game; at: number; seed: number; tally: Tally } // vs ausente = contra si mesmo (lotes antigos)
 const RUNS_KEY = 'jarmo.lab.runs'
 function loadRuns(): Run[] {
   try { return JSON.parse(localStorage.getItem(RUNS_KEY) ?? '[]') as Run[] } catch { return [] }
@@ -79,6 +80,7 @@ export function botsView(): View {
           <div class="row">
             <label>${tr('Partidas', 'Games')} <input type="number" name="games" min="2" max="100000" step="2" value="1000"></label>
             <label>${tr('Semente', 'Seed')} <input type="number" name="seed" value="1"></label>
+            <label data-sims>${tr('Simulações do B2 por lance', 'B2 simulations per move')} <input type="number" name="sims" min="1" max="10000" value="${B2_SIMS}"></label>
             <button class="btn primary" data-run>${tr('Rodar', 'Run')}</button><button class="btn" data-stop disabled>${tr('Parar', 'Stop')}</button>
           </div>
           <progress max="1" value="0"></progress>
@@ -219,9 +221,11 @@ export function botsView(): View {
     vsNote()
   }
   const vsNote = () => {
+    $('[data-sims]').hidden = !usesB2()
     $('[data-vs]').textContent = tr('{a} × {b} no {g}, em pares com troca de lado (quem começa alterna a cada par).', '{a} × {b} in {g}, in side-swapped pairs (the starter alternates every pair).', { a: label(info.id), b: label(vs()), g: game === 'jarmo' ? 'Jarmo' : 'Jazir' })
   }
   $('[data-vs-pick]').addEventListener('change', vsNote)
+  const usesB2 = () => info.id === 'b2' || vs() === 'b2'
   const points = (t: Tally) => (t.a ? (t.a.win + t.a.draw / 2) / t.games : NaN)
   function showTally(t: Tally, a: string, b: string) {
     const done = t.games - t.capped
@@ -244,7 +248,7 @@ ${match}
     const runs = loadRuns().filter((r) => r.bot === info.id && r.game === game)
     $('[data-runs]').innerHTML = runs.length
       ? `<tr><th>${tr('Data', 'Date')}</th><th>${tr('Contra', 'Vs')}</th><th>${tr('Partidas', 'Games')}</th><th>${tr('Semente', 'Seed')}</th><th>${tr('Pontos', 'Score')}</th><th>${tr('Cima', 'Top')}</th><th>${tr('Baixo', 'Bottom')}</th><th>${tr('Lances', 'Moves')}</th></tr>` +
-        runs.map((r) => { const t = r.tally, d = t.games - t.capped, v = r.vs ?? r.bot; return `<tr><td>${new Date(r.at).toLocaleString()}</td><td>${CATALOG.find((x) => x.id === v)?.code ?? v}</td><td>${t.games}</td><td>${r.seed}</td><td>${v !== r.bot ? `${(100 * points(t)).toFixed(1)}%` : '—'}</td><td>${pct(t.top, d)}</td><td>${pct(t.bottom, d)}</td><td>${(t.plies / t.games).toFixed(1)}</td></tr>` }).join('')
+        runs.map((r) => { const t = r.tally, d = t.games - t.capped, v = r.vs ?? r.bot; return `<tr><td>${new Date(r.at).toLocaleString()}</td><td>${CATALOG.find((x) => x.id === v)?.code ?? v}${r.sims ? ` · ${r.sims} sim.` : ''}</td><td>${t.games}</td><td>${r.seed}</td><td>${v !== r.bot ? `${(100 * points(t)).toFixed(1)}%` : '—'}</td><td>${pct(t.top, d)}</td><td>${pct(t.bottom, d)}</td><td>${(t.plies / t.games).toFixed(1)}</td></tr>` }).join('')
       : `<tr><td class="meta">${tr('Nenhum lote ainda.', 'No batches yet.')}</td></tr>`
   }
   $('[data-run]').addEventListener('click', async () => {
@@ -252,13 +256,14 @@ ${match}
     const seed = Number($<HTMLInputElement>('[name=seed]').value) || 1
     const bar = $<HTMLProgressElement>('progress')
     const runBot = info.id, runVs = vs(), runGame = game
+    const sims = usesB2() ? Math.max(1, Number($<HTMLInputElement>('[name=sims]').value) || B2_SIMS) : undefined
     $<HTMLButtonElement>('[data-run]').disabled = true
     $<HTMLButtonElement>('[data-stop]').disabled = false
     try {
-      const t = await ask<Tally>({ op: 'run', preset: preset(), games, seed, a: runBot, b: runVs }, (t) => { bar.value = t.games / games; showTally(t, runBot, runVs) })
+      const t = await ask<Tally>({ op: 'run', preset: preset(), games, seed, a: runBot, b: runVs, sims }, (t) => { bar.value = t.games / games; showTally(t, runBot, runVs) })
       bar.value = t.games / games
       showTally(t, runBot, runVs)
-      saveRun({ bot: runBot, vs: runVs, game: runGame, at: Date.now(), seed, tally: t })
+      saveRun({ bot: runBot, vs: runVs, sims, game: runGame, at: Date.now(), seed, tally: t })
       if (tab === 'games') showRuns()
     } finally {
       $<HTMLButtonElement>('[data-run]').disabled = false
@@ -287,7 +292,7 @@ ${match}
       <div class="entry"><h3>${entryLabel(k)}</h3>
         <p class="moves">${e.moves.length ? e.moves.map((m) => `<code>${m}</code>`).join(' ') : tr('sem lances', 'no moves')}</p>
         <table class="lab-table"><tr><th>${tr('Sistema', 'System')}</th><th>${tr('Cima', 'Top')}</th><th>${tr('Baixo', 'Bottom')}</th><th>${tr('Prof.', 'Depth')}</th></tr>
-        ${Object.entries(e.evals).map(([sys, v]) => `<tr${sys === info.system ? ' class="mine"' : ''}><td>${sys}</td><td>${v.top}</td><td>${v.bottom}</td><td>${v.depth}</td></tr>`).join('')}</table></div>`).join('')
+        ${Object.entries(e.evals).map(([sys, v]) => `<tr${sys === info.system ? ' class="mine"' : ''}><td>${sys}</td><td>${v.n ? `${v.top}/${v.n}` : v.top}</td><td>${v.n ? `${v.bottom}/${v.n}` : v.bottom}</td><td>${v.depth}</td></tr>`).join('')}</table></div>`).join('')
   }
   const lookup = (key: string) => ask<PositionRecord | null>({ op: 'lookup', preset: preset(), key }).then((r) => showRecord(r, key))
   const startKey = () => encode(newGame(PRESETS[preset()], 'bottom'))

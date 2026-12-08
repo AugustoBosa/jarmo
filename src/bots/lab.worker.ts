@@ -4,13 +4,13 @@ import { newGame } from '../engine/game'
 import { PRESETS, type PresetId } from '../engine/rules'
 import { rng } from '../engine/rng'
 import type { Side } from '../engine/board'
-import { BOTS, addGame, matchSlot, newTally, playGame, type Tally } from './bot'
+import { B2_SIMS, BOTS, addGame, matchSlot, monteCarloBot, newTally, playGame, type Tally } from './bot'
 import { divide } from './perft'
 import { PositionTable, parseJSONL, type PositionRecord } from './position-table'
 import { idbStore } from './store-idb'
 
 export type LabRequest =
-  | { op: 'run'; preset: PresetId; games: number; seed: number; a: string; b: string } // confronto A × B em pares com troca de lado
+  | { op: 'run'; preset: PresetId; games: number; seed: number; a: string; b: string; sims?: number } // confronto A × B em pares com troca de lado; sims = simulações do B2
   | { op: 'stop' }
   | { op: 'stats'; preset: PresetId }
   | { op: 'lookup'; preset: PresetId; key: string }
@@ -46,7 +46,8 @@ async function run(id: number, q: Extract<LabRequest, { op: 'run' }>): Promise<T
   const t = await table(q.preset)
   const store = idbStore(q.preset)
   const rand = rng(q.seed)
-  const a = BOTS[q.a], b = BOTS[q.b]
+  const bot = (id: string) => (id === 'b2' ? monteCarloBot(q.sims ?? B2_SIMS) : BOTS[id])
+  const a = bot(q.a), b = bot(q.b)
   const tally = newTally()
   stop = false
   let last = performance.now()

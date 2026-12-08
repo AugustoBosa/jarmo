@@ -89,7 +89,7 @@ export function blockedStep(s: GameState): { pieceId: string; from: NodeId; to: 
 }
 
 // Lances de jogo sem desistir: fim de partida ('no-moves') usa esta lista
-function playableMoves(s: GameState): Move[] {
+export function playableMoves(s: GameState): Move[] {
   const { free, protectedCaps, end } = moveParts(s)
   const base = free.length > 0 ? free : protectedCaps
   // Perdedor pode encerrar: fica no fim e não conta para a proteção
@@ -192,9 +192,18 @@ export function timeout(s: GameState, side: Side): GameState {
 export function applyMove(s: GameState, m: Move): GameState {
   const key = JSON.stringify(m)
   if (!legalMoves(s).some((x) => JSON.stringify(x) === key)) throw new Error(`Lance ilegal: ${key}`)
+  return applyLegal(s, m)
+}
 
+// applyMove sem conferir se o lance é legal: só para quem tirou o lance de legalMoves/playableMoves
+export function applyLegal(s: GameState, m: Move): GameState {
+  return applyInPlace(structuredClone(s), m)
+}
+
+// Aplica o lance mudando o próprio estado (sem copiar). Para as simulações dos bots, que copiam uma vez só.
+export function applyInPlace(next: GameState, m: Move): GameState {
+  const s = next // regras e lado na vez lidos antes de mudar
   const side = s.turn
-  const next: GameState = structuredClone(s)
   next.history.push({ side, move: m })
 
   if (m.kind === 'step') {

@@ -41,8 +41,9 @@ export function codeMove(s: GameState, c: string): Move {
   return m
 }
 
-// Nota mais funda vence; mesma profundidade, a mais nova vence
-const better = (a: Eval | undefined, b: Eval): boolean => !a || b.depth >= a.depth
+// Nota mais funda vence; mesma profundidade, a de mais simulações (n) vence; empate, a mais nova
+const better = (a: Eval | undefined, b: Eval): boolean =>
+  !a || b.depth > a.depth || (b.depth === a.depth && (b.n ?? 0) >= (a.n ?? 0))
 
 export function mergeRecord(into: PositionRecord, from: PositionRecord): PositionRecord {
   for (const [k, e] of Object.entries(from.turns) as [EntryKey, TurnEntry][]) {

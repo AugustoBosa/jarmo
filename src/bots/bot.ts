@@ -1,5 +1,5 @@
 // Bots: escolhem um lance a partir do estado, da tabela de posições e de um sorteio com semente.
-import { applyMove, newGame, type GameState, type Move, type Result } from '../engine/game'
+import { applyInPlace, applyMove, newGame, playableMoves, type GameState, type Move, type Result } from '../engine/game'
 import type { Side } from '../engine/board'
 import type { RuleConfig } from '../engine/rules'
 import type { PositionTable } from './position-table'
@@ -41,7 +41,47 @@ export const opportunistBot: Bot = {
   },
 }
 
-export const BOTS: Record<string, Bot> = { b0: randomBot, b1: opportunistBot }
+// Uma simulação: lances sorteados até o fim. Usa o motor direto, sem a tabela: posições de sorteio não são guardadas.
+// Devolve os pontos de Cima: 1 vitória, ½ empate (ou partida que não acaba), 0 derrota.
+export function rollout(start: GameState, rand: () => number, maxPlies = 2000): number {
+  const s = structuredClone(start) // uma cópia; os lances mudam ela direto
+  for (let plies = 0; !s.result && plies < maxPlies; plies++) {
+    const ms = playableMoves(s)
+    applyInPlace(s, ms[Math.floor(rand() * ms.length)])
+  }
+  const w = s.result?.winner
+  return w === 'top' ? 1 : w === 'bottom' ? 0 : 0.5
+}
+
+export const B2_SIMS = 30
+
+// B2: para cada lance, a posição seguinte ganha `sims` simulações; joga a de maior média para quem está na vez.
+// A nota 'b2' guarda as somas (top, bottom) e o total n. Simulações antigas da tabela contam: só completa o que falta.
+export function monteCarloBot(sims = B2_SIMS): Bot {
+  return {
+    id: 'b2',
+    pick(s, table, rand) {
+      const me = s.turn
+      let best = -1
+      let picks: Move[] = []
+      for (const m of table.moves(s)) {
+        const child = applyMove(s, m)
+        let ev = table.getEval(child, 'b2')
+        if (!ev || (ev.n ?? 0) < sims) {
+          let n = ev?.n ?? 0, top = ev?.top ?? 0
+          for (; n < sims; n++) top += rollout(child, rand)
+          ev = { top, bottom: n - top, depth: 0, n }
+          table.putEval(child, 'b2', ev)
+        }
+        const avg = ev[me] / ev.n!
+        if (avg > best) { best = avg; picks = [m] } else if (avg === best) picks.push(m)
+      }
+      return picks[Math.floor(rand() * picks.length)]
+    },
+  }
+}
+
+export const BOTS: Record<string, Bot> = { b0: randomBot, b1: opportunistBot, b2: monteCarloBot() }
 
 // Confronto A × B em pares com troca de lado: a cada 2 partidas A joga uma de cada lado,
 // e quem começa alterna a cada par (em 4 partidas saem todas as combinações).

@@ -4,7 +4,7 @@ import { DEFAULT_PRESETS, PRESETS, type PresetId } from '../engine/rules'
 import { rng } from '../engine/rng'
 import { decode, encode, keyOf, stateOf } from './position-key'
 import { PositionTable, mergeRecord, parseJSONL, codeMove, moveCode } from './position-table'
-import { opportunistBot, playGame, randomBot, runMatch } from './bot'
+import { monteCarloBot, opportunistBot, playGame, randomBot, rollout, runMatch } from './bot'
 import { campDistances, evalB1 } from './eval'
 import { perft } from './perft'
 
@@ -123,6 +123,38 @@ describe('B1 Oportunista', () => {
   it('vence o B0 em pelo menos 90% das partidas, em pares com troca de lado (critério da Etapa 1)', () => {
     for (const id of IDS) {
       const t = runMatch(PRESETS[id], opportunistBot, randomBot, 1000, new PositionTable(), rng(2))
+      expect(t.a.win / t.games).toBeGreaterThanOrEqual(0.9)
+    }
+  }, 120_000)
+})
+
+describe('B2 Monte Carlo', () => {
+  it('simulação termina e devolve 1, ½ ou 0; não muda a posição de partida', () => {
+    const rand = rng(3)
+    for (const id of IDS) {
+      const s = newGame(PRESETS[id], 'bottom')
+      const before = JSON.stringify(s)
+      for (let i = 0; i < 50; i++) expect([0, 0.5, 1]).toContain(rollout(s, rand))
+      expect(JSON.stringify(s)).toBe(before)
+    }
+  })
+
+  it('reusa as simulações da tabela: com n suficiente, não simula de novo', () => {
+    const s = newGame(PRESETS[IDS[0]], 'bottom')
+    const table = new PositionTable()
+    monteCarloBot(10).pick(s, table, rng(1))
+    const child = applyMove(s, table.moves(s)[0])
+    expect(table.getEval(child, 'b2')!.n).toBe(10)
+    const saved = JSON.stringify(table.getEval(child, 'b2'))
+    monteCarloBot(10).pick(s, table, rng(9)) // mesma pedida: nada muda
+    expect(JSON.stringify(table.getEval(child, 'b2'))).toBe(saved)
+    monteCarloBot(25).pick(s, table, rng(9)) // pedida maior: só completa até 25
+    expect(table.getEval(child, 'b2')!.n).toBe(25)
+  })
+
+  it('vence o B0 com folga (≥ 90%), em pares com troca de lado (critério da Etapa 2)', () => {
+    for (const id of IDS) {
+      const t = runMatch(PRESETS[id], monteCarloBot(10), randomBot, 20, new PositionTable(), rng(2))
       expect(t.a.win / t.games).toBeGreaterThanOrEqual(0.9)
     }
   }, 120_000)
