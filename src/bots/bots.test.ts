@@ -1,13 +1,14 @@
 import { describe, expect, it } from 'vitest'
 import { applyMove, legalMoves, newGame } from '../engine/game'
-import { PRESETS, type PresetId } from '../engine/rules'
+import { DEFAULT_PRESETS, PRESETS, type PresetId } from '../engine/rules'
 import { rng } from '../engine/rng'
 import { decode, encode, keyOf, stateOf } from './position-key'
 import { PositionTable, mergeRecord, parseJSONL, codeMove, moveCode } from './position-table'
 import { playGame, randomBot } from './bot'
 import { perft } from './perft'
 
-const IDS = Object.keys(PRESETS) as PresetId[]
+// só as regras do jogo entre pessoas (decisão 2026-12-07)
+const IDS: PresetId[] = Object.values(DEFAULT_PRESETS)
 
 describe('chave da posição', () => {
   it('ida e volta em posições de partidas aleatórias', () => {
@@ -70,7 +71,7 @@ describe('tabela de posições', () => {
 
 describe('B0 aleatório', () => {
   it('1.000 partidas sem travar nos 2 presets padrão', () => {
-    for (const id of ['jarmo-brainking', 'jasir-oca'] as PresetId[]) {
+    for (const id of IDS) {
       const table = new PositionTable()
       const rand = rng(1)
       for (let g = 0; g < 500; g++) {
@@ -82,58 +83,22 @@ describe('B0 aleatório', () => {
 })
 
 describe('perft', () => {
-  it('profundidade 1 a 4 nos 8 presets (mudou? o gerador de lances mudou)', () => {
+  it('profundidade 1 a 4 no Jarmo e no Jazir (mudou? o gerador de lances mudou)', () => {
     const out: Record<string, number[]> = {}
     for (const id of IDS) out[id] = [1, 2, 3, 4].map((d) => perft(newGame(PRESETS[id], 'bottom'), d))
     expect(out).toMatchInlineSnapshot(`
       {
-        "jarmo-bead": [
-          10,
-          110,
-          1105,
-          11884,
-        ],
         "jarmo-brainking": [
           10,
           110,
           1210,
           14189,
         ],
-        "jarmo-hidden": [
-          10,
-          110,
-          1210,
-          14189,
-        ],
-        "jarmo-ludos": [
-          10,
-          110,
-          1215,
-          14294,
-        ],
-        "jarmo-oca": [
-          10,
-          110,
-          1210,
-          14189,
-        ],
-        "jasir-hidden": [
-          10,
-          110,
-          1056,
-          11104,
-        ],
         "jasir-oca": [
           10,
           110,
           1034,
           10754,
-        ],
-        "jasyr-ludos": [
-          10,
-          110,
-          1076,
-          11405,
         ],
       }
     `)

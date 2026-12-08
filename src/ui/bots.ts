@@ -9,8 +9,8 @@ import type { LabRequest, LabResponse, TableStats, Tally } from '../bots/lab.wor
 import { createBoard } from './board'
 import type { View } from '../main'
 
-const PRESET_IDS = Object.keys(PRESETS) as PresetId[]
-const DEFAULTS: string[] = Object.values(DEFAULT_PRESETS)
+// Só as regras adotadas no jogo entre pessoas (decisão 2026-12-07): uma tabela para o Jarmo, outra para o Jazir
+type Game = keyof typeof DEFAULT_PRESETS
 
 const reasonLabel = (r: string): string => ({
   'all-in-camp': tr('todas no campo', 'all in camp'),
@@ -35,9 +35,10 @@ export function botsView(): View {
   main.className = 'page lab'
   main.innerHTML = `
     <header class="chest head wide"><h1>${tr('Laboratório de bots', 'Bot lab')}</h1>
-      <label class="preset">${tr('Regras', 'Rules')}
-        <select name="preset">${PRESET_IDS.map((id) => `<option value="${id}"${id === DEFAULT_PRESETS.jarmo ? ' selected' : ''}>${id}${DEFAULTS.includes(id) ? ' ★' : ''}</option>`).join('')}</select></label>
-      <small>${tr('★ = regras padrão do site. Cada regra tem sua tabela de posições.', '★ = site default rules. Each rule set has its own position table.')}</small></header>
+      <div class="seg game-pick" role="radiogroup" aria-label="${tr('Jogo', 'Game')}">
+        <input type="radio" id="lab-g0" name="game" value="jarmo" checked><label for="lab-g0">Jarmo</label>
+        <input type="radio" id="lab-g1" name="game" value="jazir"><label for="lab-g1">Jazir</label></div>
+      <small>${tr('Mesmas regras do jogo entre pessoas. Cada jogo tem sua tabela de posições.', 'Same rules as the person-vs-person game. Each game has its own position table.')}</small></header>
 
     <section class="chest run">
       <h2>${tr('Lote de partidas', 'Batch of games')}</h2>
@@ -77,7 +78,8 @@ export function botsView(): View {
     </section>`
 
   const $ = <T extends Element = HTMLElement>(sel: string) => main.querySelector<T>(sel)!
-  const preset = () => $<HTMLSelectElement>('[name=preset]').value as PresetId
+  const game = () => (main.querySelector('[name=game]:checked') as HTMLInputElement).value as Game
+  const preset = (): PresetId => DEFAULT_PRESETS[game()]
 
   // Worker novo a cada visita: relê a tabela do navegador (inclui partidas contra o bot)
   const worker = new Worker(new URL('../bots/lab.worker.ts', import.meta.url), { type: 'module' })
@@ -181,7 +183,7 @@ export function botsView(): View {
     input.value = ''
   })
   $('[data-clear]').addEventListener('click', async () => {
-    if (!confirm(tr('Apagar a tabela de posições de {p} neste navegador? Não dá para desfazer (exporte antes, se quiser guardar).', 'Clear the {p} position table in this browser? This cannot be undone (export first to keep it).', { p: preset() }))) return
+    if (!confirm(tr('Apagar a tabela de posições de {p} neste navegador? Não dá para desfazer (exporte antes, se quiser guardar).', 'Clear the {p} position table in this browser? This cannot be undone (export first to keep it).', { p: game() === 'jarmo' ? 'Jarmo' : 'Jazir' }))) return
     await ask({ op: 'clear', preset: preset() })
     refreshStats()
     $('[data-entries]').innerHTML = ''
@@ -196,7 +198,7 @@ export function botsView(): View {
       Object.entries(r.divide).map(([m, n]) => `<tr><td><code>${m}</code></td><td>${n.toLocaleString()}</td></tr>`).join('')
   })
 
-  $('[name=preset]').addEventListener('change', () => { refreshStats(); $('[data-entries]').innerHTML = ''; $('[data-divide]').innerHTML = ''; $('[data-perft-total]').textContent = '' })
+  $('.game-pick').addEventListener('change', () => { refreshStats(); lookup(startKey()); $('[data-divide]').innerHTML = ''; $('[data-perft-total]').textContent = '' })
   refreshStats()
   lookup(startKey())
 

@@ -1,17 +1,17 @@
 // Lote de partidas no Node, gravando a tabela de posições em data/positions/<preset>.jsonl.
-// Uso: npm run lab -- --preset jasir-oca --games 1000 --seed 1
+// Uso: npm run lab -- --game jazir --games 1000 --seed 1   (só as regras do jogo entre pessoas)
 // O arquivo tem o mesmo formato do "Exportar/Importar arquivo" do Laboratório (#/bots).
 import { parseArgs } from 'node:util'
-import { PRESETS, type PresetId } from '../src/engine/rules'
+import { DEFAULT_PRESETS, PRESETS } from '../src/engine/rules'
 import { rng } from '../src/engine/rng'
 import type { Side } from '../src/engine/board'
 import { randomBot, playGame } from '../src/bots/bot'
 import { PositionTable } from '../src/bots/position-table'
 import { fileStore } from '../src/bots/store-node'
 
-const { values } = parseArgs({ options: { preset: { type: 'string', default: 'jarmo-brainking' }, games: { type: 'string', default: '1000' }, seed: { type: 'string', default: '1' } } })
-const preset = values.preset as PresetId
-if (!PRESETS[preset]) throw new Error(`Preset desconhecido: ${preset}. Opções: ${Object.keys(PRESETS).join(', ')}`)
+const { values } = parseArgs({ options: { game: { type: 'string', default: 'jarmo' }, games: { type: 'string', default: '1000' }, seed: { type: 'string', default: '1' } } })
+if (values.game !== 'jarmo' && values.game !== 'jazir') throw new Error('--game precisa ser jarmo ou jazir')
+const preset = DEFAULT_PRESETS[values.game]
 const games = Number(values.games)
 const store = fileStore(`data/positions/${preset}.jsonl`)
 const table = new PositionTable()
