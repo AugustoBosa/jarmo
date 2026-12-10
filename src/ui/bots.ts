@@ -1,29 +1,23 @@
-// Laboratório de bots (#/bots?bot=b0&tab=games&game=jarmo): navegação por bot e, em cada bot, abas
-// Visão geral (características), Partidas (lote + histórico), Tabela de posições, Perft (B0).
-// O trabalho pesado roda no Worker (src/bots/lab.worker.ts).
+// Laboratório de bots (#/bots?bot=b0&tab=thought&game=jarmo): navegação por bot e, em cada bot, abas
+// Visão geral (características), Pensamento (árvore de decisão), Tabela de posições, Perft (B0).
+// As partidas entre bots ficam na Arena (src/ui/arena.ts). O trabalho pesado roda no Worker (src/bots/lab.worker.ts).
 import { tr } from '../i18n'
 import { DEFAULT_PRESETS, PRESETS, type PresetId } from '../engine/rules'
-import { newGame } from '../engine/game'
+import { applyMove, newGame, type GameState } from '../engine/game'
+import type { Side } from '../engine/board'
 import { encode, stateOf } from '../bots/position-key'
-import type { EntryKey, PositionRecord } from '../bots/position-table'
-import type { LabRequest, LabResponse, TableStats, Tally } from '../bots/lab.worker'
-import { CATALOG, PLAYABLE, statusLabel, type BotInfo } from './bot-catalog'
+import { codeMove, type EntryKey, type PositionRecord } from '../bots/position-table'
+import type { TableStats } from '../bots/lab.worker'
+import { B2_SIMS, replay, type Decision, type ThoughtNode } from '../bots/bot'
+import * as arena from '../bots/arena-store'
+import { CATALOG, statusLabel, type BotInfo } from './bot-catalog'
 import { createBoard } from './board'
-import { B2_SIMS } from '../bots/bot'
+import { botCode, botNav, codeNodes, codeText, gameName, labWorker, pct, points } from './lab-common'
 import type { View } from '../main'
 
 // Só as regras adotadas no jogo entre pessoas (decisão 2026-12-07): uma tabela para o Jarmo, outra para o Jazir
 type Game = keyof typeof DEFAULT_PRESETS
-type Tab = 'overview' | 'games' | 'table' | 'perft'
-
-const reasonLabel = (r: string): string => ({
-  'all-in-camp': tr('todas no campo', 'all in camp'),
-  'no-moves': tr('sem lance', 'no moves'),
-  repetition: tr('repetição', 'repetition'),
-  'loser-ended': tr('perdedor encerrou', 'loser ended'),
-  resigned: tr('desistência', 'resigned'),
-  timeout: tr('tempo', 'timeout'),
-}[r] ?? r)
+type Tab = 'overview' | 'thought' | 'table' | 'perft'
 
 const entryLabel = (k: EntryKey): string => ({
   top: tr('Cima na vez', 'Top to move'),
@@ -32,34 +26,20 @@ const entryLabel = (k: EntryKey): string => ({
   'bottom-reenter': tr('Baixo na vez, repondo', 'Bottom to move, re-entering'),
 }[k])
 
-const pct = (n: number, d: number) => (d ? `${((100 * n) / d).toFixed(1)}%` : '—')
-const tabLabel = (t: Tab) => ({ overview: tr('Visão geral', 'Overview'), games: tr('Partidas', 'Games'), table: tr('Tabela de posições', 'Position table'), perft: tr('Perft', 'Perft') })[t]
-
-// Histórico de lotes (resumo pequeno, por aparelho). Sem storage, vale só nesta visita.
-interface Run { bot: string; vs?: string; sims?: number; game: Game; at: number; seed: number; tally: Tally } // vs ausente = contra si mesmo (lotes antigos)
-const RUNS_KEY = 'jarmo.lab.runs'
-function loadRuns(): Run[] {
-  try { return JSON.parse(localStorage.getItem(RUNS_KEY) ?? '[]') as Run[] } catch { return [] }
-}
-function saveRun(r: Run): void {
-  try { localStorage.setItem(RUNS_KEY, JSON.stringify([r, ...loadRuns()].slice(0, 100))) } catch { /* sem storage */ }
-}
+const tabLabel = (t: Tab) => ({ overview: tr('Visão geral', 'Overview'), thought: tr('Pensamento', 'Thinking'), table: tr('Tabela de posições', 'Position table'), perft: tr('Perft', 'Perft') })[t]
+const sideLabel = (s: Side) => (s === 'top' ? tr('Cima', 'Top') : tr('Baixo', 'Bottom'))
 
 export function botsView(): View {
   const q = new URLSearchParams(location.hash.split('?')[1] ?? '')
   let info: BotInfo = CATALOG.find((b) => b.id === q.get('bot')) ?? CATALOG[0]
-  let tab: Tab = (['overview', 'games', 'table', 'perft'] as Tab[]).find((t) => t === q.get('tab')) ?? 'overview'
+  let tab: Tab = (['overview', 'thought', 'table', 'perft'] as Tab[]).find((t) => t === q.get('tab')) ?? 'overview'
   let game: Game = q.get('game') === 'jazir' ? 'jazir' : 'jarmo'
   const preset = (): PresetId => DEFAULT_PRESETS[game]
 
   const main = document.createElement('main')
   main.className = 'page lab'
   main.innerHTML = `
-    <nav class="chest bot-nav" aria-label="${tr('Bots', 'Bots')}">
-      <h2>${tr('Bots', 'Bots')}</h2>
-      <ol>${CATALOG.map((b) => `<li><button type="button" data-bot="${b.id}" class="${b.status}"><b>${b.code}</b><span>${b.name()}</span><i>${statusLabel(b.status)}</i></button></li>`).join('')}</ol>
-      <small>${tr('Do mais simples ao mais forte. Cada bot é uma etapa, testada antes da próxima.', 'From simplest to strongest. Each bot is one stage, tested before the next.')}</small>
-    </nav>
+    ${botNav(info.id)}
     <div class="lab-main">
       <header class="chest head">
         <div class="title"><h1 data-title></h1><span class="chip" data-status></span></div>
@@ -72,24 +52,23 @@ export function botsView(): View {
 
       <section class="panel" data-panel="overview" role="tabpanel"></section>
 
-      <section class="panel cols" data-panel="games" role="tabpanel">
+      <section class="panel" data-panel="thought" role="tabpanel">
         <div class="chest">
-          <h2>${tr('Lote de partidas', 'Batch of games')}</h2>
-          <div class="row"><b>${tr('Adversário', 'Opponent')}</b><div class="seg" role="radiogroup" data-vs-pick></div></div>
-          <p class="meta" data-vs></p>
+          <div class="row spread"><h2>${tr('Pensamento', 'Thinking')}</h2><p class="meta" data-think-src></p></div>
           <div class="row">
-            <label>${tr('Partidas', 'Games')} <input type="number" name="games" min="2" max="100000" step="2" value="1000"></label>
-            <label>${tr('Semente', 'Seed')} <input type="number" name="seed" value="1"></label>
-            <label data-sims>${tr('Simulações do B2 por lance', 'B2 simulations per move')} <input type="number" name="sims" min="1" max="10000" value="${B2_SIMS}"></label>
-            <button class="btn primary" data-run>${tr('Rodar', 'Run')}</button><button class="btn" data-stop disabled>${tr('Parar', 'Stop')}</button>
+            <button class="btn" data-t-start>${tr('Posição inicial', 'Start position')}</button>
+            <button class="btn" data-t-sample>${tr('Sortear posição', 'Random position')}</button>
+            <input type="text" name="t-key" placeholder="${tr('chave, ex.: 1a2b.3c4d', 'key, e.g. 1a2b.3c4d')}" spellcheck="false">
+            <div class="seg" role="radiogroup"><input type="radio" id="t-turn-0" name="t-turn" value="bottom" checked><label for="t-turn-0">${tr('Baixo na vez', 'Bottom to move')}</label><input type="radio" id="t-turn-1" name="t-turn" value="top"><label for="t-turn-1">${tr('Cima na vez', 'Top to move')}</label></div>
+            <button class="btn" data-t-key>${tr('Usar chave', 'Use key')}</button>
           </div>
-          <progress max="1" value="0"></progress>
-          <table class="lab-table" data-tally></table>
-        </div>
-        <div class="chest">
-          <h2>${tr('Histórico de lotes', 'Batch history')}</h2>
-          <p class="meta">${tr('Lotes deste bot neste jogo, neste aparelho. Quem começa alterna a cada partida.', 'Batches of this bot in this game, on this device. The starter alternates every game.')}</p>
-          <div class="scroll"><table class="lab-table" data-runs></table></div>
+          <div class="row">
+            <label data-b2>${tr('Simulações por lance', 'Simulations per move')} <input type="number" name="t-sims" min="1" max="10000" value="${B2_SIMS}"></label>
+            <label data-b2>${tr('Níveis da árvore', 'Tree levels')} <input type="number" name="t-depth" min="1" max="6" value="3"></label>
+            <label>${tr('Semente', 'Seed')} <input type="number" name="t-seed" value="1"></label>
+            <button class="btn primary" data-think>${tr('Pensar', 'Think')}</button>
+          </div>
+          <div class="explore"><div class="mini" data-t-board></div><div class="tree" data-tree></div></div>
         </div>
       </section>
 
@@ -125,28 +104,11 @@ export function botsView(): View {
   const $ = <T extends Element = HTMLElement>(sel: string) => main.querySelector<T>(sel)!
 
   // Worker novo a cada visita: relê a tabela do navegador (inclui partidas contra o bot)
-  const worker = new Worker(new URL('../bots/lab.worker.ts', import.meta.url), { type: 'module' })
-  let nextId = 1
-  const pending = new Map<number, { ok: (v: unknown) => void; fail: (e: Error) => void; onProgress?: (t: Tally, s: TableStats) => void }>()
-  worker.onmessage = (e: MessageEvent<LabResponse>) => {
-    const r = e.data
-    const p = pending.get(r.id)
-    if (!p) return
-    if ('progress' in r) return p.onProgress?.(r.progress, r.table)
-    pending.delete(r.id)
-    if ('error' in r) p.fail(new Error(r.error))
-    else p.ok(r.data)
-  }
-  function ask<T>(q: LabRequest, onProgress?: (t: Tally, s: TableStats) => void): Promise<T> {
-    const id = nextId++
-    return new Promise<T>((ok, fail) => {
-      pending.set(id, { ok: ok as (v: unknown) => void, fail, onProgress })
-      worker.postMessage({ id, q })
-    })
-  }
+  const lab = labWorker()
+  const ask = lab.ask
 
   // ---- navegação: bot, aba e jogo ficam no endereço (sem recarregar a página)
-  const tabsOf = (b: BotInfo): Tab[] => (!b.details ? ['overview'] : b.id === 'b0' ? ['overview', 'games', 'table', 'perft'] : ['overview', 'games', 'table'])
+  const tabsOf = (b: BotInfo): Tab[] => (!b.details ? ['overview'] : b.id === 'b0' ? ['overview', 'thought', 'table', 'perft'] : ['overview', 'thought', 'table'])
   function show() {
     if (!tabsOf(info).includes(tab)) tab = 'overview'
     history.replaceState(null, '', `#/bots?bot=${info.id}&tab=${tab}&game=${game}`)
@@ -160,7 +122,7 @@ export function botsView(): View {
     // no desktop o card da aba rola por dentro, para a página caber na tela (regra do projeto)
     requestAnimationFrame(() => main.style.setProperty('--panel-top', `${$(`[data-panel=${tab}]`).getBoundingClientRect().top + scrollY}px`))
     if (tab === 'overview') overview()
-    if (tab === 'games') { vsPick(); showRuns() }
+    if (tab === 'thought') thoughtTab()
     if (tab === 'table') { refreshStats(); lookup(startKey()); $('[data-system]').textContent = tr('Coluna de nota deste bot: {s}. As outras colunas são de outros bots.', 'This bot’s evaluation column: {s}. Other columns belong to other bots.', { s: info.system ?? '—' }) }
   }
   $('.bot-nav').addEventListener('click', (e) => {
@@ -175,6 +137,7 @@ export function botsView(): View {
     game = (main.querySelector('[name=game]:checked') as HTMLInputElement).value as Game
     $('[data-divide]').innerHTML = ''
     $('[data-perft-total]').textContent = ''
+    thinkState = null
     show()
   })
 
@@ -198,79 +161,119 @@ export function botsView(): View {
         <div class="chest">
           <h2>${tr('Conceitos novos', 'New concepts')}</h2>
           <table class="lab-table concepts">${d.concepts().map(([c, e]) => `<tr><th>${c}</th><td>${e}</td></tr>`).join('')}</table>
-          <h2>${tr('Último lote', 'Last batch')}</h2>
+          <h2>${tr('Último lote na Arena', 'Last Arena batch')}</h2>
           <div data-last></div>
         </div>
       </div>`
-    const last = loadRuns().find((r) => r.bot === info.id && r.game === game)
-    $('[data-last]').innerHTML = last ? runSummary(last) : `<p class="meta">${tr('Nenhum lote ainda neste jogo. Abra a aba Partidas.', 'No batch yet in this game. Open the Games tab.')}</p>`
+    lastBatch()
   }
-  const runSummary = (r: Run) => {
-    const t = r.tally, done = t.games - t.capped, v = r.vs ?? r.bot
-    const head = v !== r.bot ? `<p class="stats">${tr('Contra {b}: {w} vitórias, {d} empates, {l} derrotas · {p}% dos pontos', 'Vs {b}: {w} wins, {d} draws, {l} losses · {p}% score', { b: label(v), w: t.a.win, d: t.a.draw, l: t.a.loss, p: (100 * points(t)).toFixed(1) })}</p>` : ''
-    return head + `<p class="stats">${tr('{n} partidas · Cima {t} · Baixo {b} · empates {d} · quem começou venceu {f} · {p} lances por partida', '{n} games · Top {t} · Bottom {b} · draws {d} · starter won {f} · {p} moves per game', { n: t.games, t: pct(t.top, done), b: pct(t.bottom, done), d: pct(t.draws, done), f: pct(t.firstWins, done), p: (t.plies / t.games).toFixed(1) })}</p>`
+  async function lastBatch() {
+    const id = info.id, g = game
+    const last = (await arena.batches()).find((b) => (b.a === id || b.b === id) && b.preset === DEFAULT_PRESETS[g])
+    if (id !== info.id || g !== game || tab !== 'overview') return
+    const box = $('[data-last]')
+    if (!last) { box.innerHTML = `<p class="meta">${tr('Nenhum lote deste bot no {g} ainda.', 'No batch of this bot in {g} yet.', { g: gameName(DEFAULT_PRESETS[g]) })} <a href="#/arena">${tr('Abrir a Arena', 'Open the Arena')}</a></p>`; return }
+    const t = last.tally, mine = last.a === id ? points(t) : 1 - points(t)
+    box.innerHTML = `<p class="stats">${tr('{a} × {b}: {n} partidas · {p}% dos pontos para o {me}', '{a} × {b}: {n} games · {p}% score for {me}', { a: botCode(last.a), b: botCode(last.b), n: t.games, p: (100 * mine).toFixed(1), me: botCode(id) })}</p>
+      <p><a class="btn" href="#/arena?tab=batches&batch=${last.id}">${tr('Ver na Arena', 'See in the Arena')}</a></p>`
   }
 
-  // ---- partidas: adversário padrão = o bot anterior da trilha (a regra de avanço é vencer o anterior)
-  const label = (id: string) => { const b = CATALOG.find((x) => x.id === id)!; return `${b.code} ${b.name()}` }
-  const vs = () => (main.querySelector('[name=vs]:checked') as HTMLInputElement | null)?.value ?? info.id
-  function vsPick() {
-    const i = PLAYABLE.findIndex((b) => b.id === info.id)
-    const def = PLAYABLE[Math.max(0, i - 1)].id
-    $('[data-vs-pick]').innerHTML = PLAYABLE.map((b, k) => `<input type="radio" id="vs-${k}" name="vs" value="${b.id}"${b.id === def ? ' checked' : ''}><label for="vs-${k}">${b.code}</label>`).join('')
-    vsNote()
+  // ---- pensamento: a árvore do que o bot pensa numa posição (Worker, tabela descartável)
+  let thinkState: GameState | null = null
+  let thinkSrc = ''
+  const tBoardBox = $('[data-t-board]')
+  let tEdge = PRESETS[preset()].jasirEdge
+  let tBoard = createBoard(tEdge)
+  tBoardBox.append(tBoard.svg)
+  const showOn = (s: GameState, last: string[]) => {
+    if (s.rules.jasirEdge !== tEdge) { tBoard.svg.remove(); tEdge = s.rules.jasirEdge; tBoard = createBoard(tEdge); tBoardBox.append(tBoard.svg) }
+    tBoard.update(s, { selected: null, from: null, targets: [], last, flip: false, movable: [] })
   }
-  const vsNote = () => {
-    $('[data-sims]').hidden = !usesB2()
-    $('[data-vs]').textContent = tr('{a} × {b} no {g}, em pares com troca de lado (quem começa alterna a cada par).', '{a} × {b} in {g}, in side-swapped pairs (the starter alternates every pair).', { a: label(info.id), b: label(vs()), g: game === 'jarmo' ? 'Jarmo' : 'Jazir' })
+  function setThink(s: GameState, src: string) {
+    thinkState = s
+    thinkSrc = src
+    $('[data-think-src]').textContent = `${src} · ${sideLabel(s.turn)} ${tr('na vez', 'to move')}`
+    $('[data-tree]').innerHTML = `<p class="meta">${tr('Clique em Pensar para ver o que o {b} pensa nesta posição.', 'Click Think to see what {b} thinks in this position.', { b: botCode(info.id) })}</p>`
+    showOn(s, [])
   }
-  $('[data-vs-pick]').addEventListener('change', vsNote)
-  const usesB2 = () => info.id === 'b2' || vs() === 'b2'
-  const points = (t: Tally) => (t.a ? (t.a.win + t.a.draw / 2) / t.games : NaN)
-  function showTally(t: Tally, a: string, b: string) {
-    const done = t.games - t.capped
-    const reasons = Object.entries(t.reasons).map(([r, n]) => `${reasonLabel(r)} ${pct(n, done)}`).join(' · ')
-    const pairs = Math.floor(t.games / 2)
-    const match = a !== b ? `
-      <tr><th colspan="3">${tr('Resultado do {a} em {n} partidas', '{a} result in {n} games', { a: label(a), n: t.games })}</th></tr>
-      <tr><td>${tr('Vitórias · empates · derrotas', 'Wins · draws · losses')}</td><td>${t.a.win} · ${t.a.draw} · ${t.a.loss}</td><td>${tr('{p}% dos pontos', '{p}% score', { p: (100 * points(t)).toFixed(1) })}</td></tr>
-      <tr><td>${tr('Vitórias de Cima · de Baixo', 'Wins as Top · as Bottom')}</td><td>${t.a.winTop} · ${t.a.winBottom}</td><td></td></tr>
-      <tr><td>${tr('Pares com 0 · ½ · 1 · 1½ · 2 pontos', 'Pairs with 0 · ½ · 1 · 1½ · 2 points')}</td><td>${t.pairs.join(' · ')}</td><td>${tr('{n} pares', '{n} pairs', { n: pairs })}</td></tr>
-` : `<tr><th colspan="3">${tr('{n} partidas', '{n} games', { n: t.games })}</th></tr>`
-    $('[data-tally]').innerHTML = `
-${match}
-      <tr><td>${tr('Lados: Cima · Baixo · empate', 'Sides: Top · Bottom · draw')}</td><td>${pct(t.top, done)} · ${pct(t.bottom, done)}</td><td>${pct(t.draws, done)}</td></tr>
-      <tr><td>${tr('Quem começou venceu', 'Starter won')}</td><td>${t.firstWins}</td><td>${pct(t.firstWins, done)}</td></tr>
-      <tr><td>${tr('Lances por partida · sem fim', 'Moves per game · endless')}</td><td>${t.games ? (t.plies / t.games).toFixed(1) : '—'}</td><td>${t.capped}</td></tr>
-      <tr><td colspan="3" class="meta">${tr('Fim:', 'End:')} ${reasons}</td></tr>`
-  }
-  function showRuns() {
-    const runs = loadRuns().filter((r) => r.bot === info.id && r.game === game)
-    $('[data-runs]').innerHTML = runs.length
-      ? `<tr><th>${tr('Data', 'Date')}</th><th>${tr('Contra', 'Vs')}</th><th>${tr('Partidas', 'Games')}</th><th>${tr('Semente', 'Seed')}</th><th>${tr('Pontos', 'Score')}</th><th>${tr('Cima', 'Top')}</th><th>${tr('Baixo', 'Bottom')}</th><th>${tr('Lances', 'Moves')}</th></tr>` +
-        runs.map((r) => { const t = r.tally, d = t.games - t.capped, v = r.vs ?? r.bot; return `<tr><td>${new Date(r.at).toLocaleString()}</td><td>${CATALOG.find((x) => x.id === v)?.code ?? v}${r.sims ? ` · ${r.sims} sim.` : ''}</td><td>${t.games}</td><td>${r.seed}</td><td>${v !== r.bot ? `${(100 * points(t)).toFixed(1)}%` : '—'}</td><td>${pct(t.top, d)}</td><td>${pct(t.bottom, d)}</td><td>${(t.plies / t.games).toFixed(1)}</td></tr>` }).join('')
-      : `<tr><td class="meta">${tr('Nenhum lote ainda.', 'No batches yet.')}</td></tr>`
-  }
-  $('[data-run]').addEventListener('click', async () => {
-    const games = Math.max(2, Number($<HTMLInputElement>('[name=games]').value) || 1000)
-    const seed = Number($<HTMLInputElement>('[name=seed]').value) || 1
-    const bar = $<HTMLProgressElement>('progress')
-    const runBot = info.id, runVs = vs(), runGame = game
-    const sims = usesB2() ? Math.max(1, Number($<HTMLInputElement>('[name=sims]').value) || B2_SIMS) : undefined
-    $<HTMLButtonElement>('[data-run]').disabled = true
-    $<HTMLButtonElement>('[data-stop]').disabled = false
-    try {
-      const t = await ask<Tally>({ op: 'run', preset: preset(), games, seed, a: runBot, b: runVs, sims }, (t) => { bar.value = t.games / games; showTally(t, runBot, runVs) })
-      bar.value = t.games / games
-      showTally(t, runBot, runVs)
-      saveRun({ bot: runBot, vs: runVs, sims, game: runGame, at: Date.now(), seed, tally: t })
-      if (tab === 'games') showRuns()
-    } finally {
-      $<HTMLButtonElement>('[data-run]').disabled = false
-      $<HTMLButtonElement>('[data-stop]').disabled = true
+  // Partida da Arena (g + ply no endereço): só na primeira visita à aba
+  async function thoughtTab() {
+    for (const el of main.querySelectorAll<HTMLElement>('[data-b2]')) el.hidden = info.id !== 'b2'
+    const gid = q.get('g')
+    if (gid) {
+      q.delete('g')
+      const [sum, log] = await Promise.all([arena.gameSummary(gid), arena.gameLog(gid)])
+      if (sum && log) {
+        const ply = Number(q.get('ply') ?? 0)
+        const g: Game = sum.preset === DEFAULT_PRESETS.jazir ? 'jazir' : 'jarmo'
+        if (g !== game) { game = g; (main.querySelector(`[name=game][value=${g}]`) as HTMLInputElement).checked = true; history.replaceState(null, '', `#/bots?bot=${info.id}&tab=${tab}&game=${game}`) }
+        setThink(replay(PRESETS[sum.preset], sum.first, log.moves, ply), tr('Partida da Arena, antes do lance {i}', 'Arena game, before move {i}', { i: ply + 1 }))
+        think()
+        return
+      }
     }
+    if (!thinkState || thinkState.rules !== PRESETS[preset()]) setThink(newGame(PRESETS[preset()], 'bottom'), tr('Posição inicial', 'Start position'))
+    else setThink(thinkState, thinkSrc)
+  }
+  $('[data-t-start]').addEventListener('click', () => setThink(newGame(PRESETS[preset()], 'bottom'), tr('Posição inicial', 'Start position')))
+  $('[data-t-sample]').addEventListener('click', async () => {
+    const r = await ask<PositionRecord | null>({ op: 'sample', preset: preset(), seed: Date.now() })
+    if (!r) return
+    const k = Object.keys(r.turns)[0] as EntryKey
+    const [turn, reenter] = k.split('-') as [Side, string?]
+    setThink(stateOf(r.key, PRESETS[preset()], turn, reenter ? 'reenter-after' : 'move'), tr('Posição sorteada da tabela', 'Random table position'))
   })
-  $('[data-stop]').addEventListener('click', () => ask({ op: 'stop' }))
+  $('[data-t-key]').addEventListener('click', () => {
+    const key = $<HTMLInputElement>('[name=t-key]').value.trim()
+    const turn = (main.querySelector('[name=t-turn]:checked') as HTMLInputElement).value as Side
+    try { setThink(stateOf(key, PRESETS[preset()], turn), tr('Chave {k}', 'Key {k}', { k: key })) } catch { $('[data-think-src]').textContent = tr('Chave inválida.', 'Invalid key.') }
+  })
+
+  // Um nó da árvore: lance, nota e, se houver, as respostas seguintes (details nativo para expandir)
+  function nodeHtml(n: ThoughtNode, s: GameState, path: string[], chosen: boolean): string {
+    const p = [...path, n.move]
+    const label = `<span class="mv">${sideLabel(s.turn)} ${codeText(s, n.move)}</span>` +
+      (info.id === 'b2' && n.n
+        ? `<span class="sc">${+n.score.toFixed(1)}/${n.n} · ${pct(n.score, n.n)}</span><span class="bar" style="--w:${((100 * n.score) / n.n).toFixed(1)}%"></span>`
+        : info.id === 'b0' ? `<span class="sc">${pct(1, n.n ?? 1)}</span>` : `<span class="sc">${n.score}</span>`)
+    const cls = chosen ? ' class="chosen"' : ''
+    if (!n.children?.length) return `<div class="leaf"${cls} data-path="${p.join(' ')}" tabindex="0">${label}</div>`
+    const next = applyMove(s, codeMove(s, n.move))
+    return `<details${cls}><summary data-path="${p.join(' ')}">${label}</summary>${n.children.map((c) => nodeHtml(c, next, p, false)).join('')}</details>`
+  }
+  async function think() {
+    if (!thinkState) return
+    if (thinkState.result) { $('[data-tree]').innerHTML = `<p class="meta">${tr('Partida encerrada nesta posição: nada a pensar.', 'Game over in this position: nothing to think.')}</p>`; return }
+    const s = thinkState
+    const btn = $<HTMLButtonElement>('[data-think]')
+    btn.disabled = true
+    $('[data-tree]').innerHTML = `<p class="meta">${tr('Pensando…', 'Thinking…')}</p>`
+    try {
+      const sims = Math.max(1, Number($<HTMLInputElement>('[name=t-sims]').value) || B2_SIMS)
+      const depth = Math.max(1, Math.min(6, Number($<HTMLInputElement>('[name=t-depth]').value) || 3))
+      const seed = Number($<HTMLInputElement>('[name=t-seed]').value) || 1
+      const d = await ask<Decision>({ op: 'think', state: s, bot: info.id, sims, depth, seed })
+      if (s !== thinkState) return
+      const how = info.id === 'b2'
+        ? tr('Cada lance com pontos/simulações de quem joga o lance. Abra um lance para ver as respostas que mais saíram nas simulações e como cada ramo terminou.', 'Each move with points/simulations for the side that plays it. Open a move to see the replies that came up most in the simulations and how each branch ended.')
+        : info.id === 'b1' ? tr('Cada lance com a nota b1 da posição seguinte, do ponto de vista de quem joga.', 'Each move with the b1 score of the next position, from the mover’s view.')
+          : tr('Todos os lances têm a mesma chance.', 'Every move has the same chance.')
+      $('[data-tree]').innerHTML = `<p class="stats">${tr('{b} escolheu {m}', '{b} chose {m}', { b: botCode(info.id), m: codeText(s, d.chosen) })}</p><p class="meta">${how}</p>` +
+        d.candidates.map((c) => nodeHtml(c, s, [], c.move === d.chosen)).join('')
+    } finally { btn.disabled = false }
+  }
+  $('[data-think]').addEventListener('click', think)
+  // clicar num nó mostra no tabuleiro a posição depois daquela linha de lances
+  $('[data-tree]').addEventListener('click', (e) => {
+    const el = (e.target as Element).closest<HTMLElement>('[data-path]')
+    if (!el || !thinkState) return
+    let s = thinkState
+    const codes = el.dataset.path!.split(' ')
+    for (const c of codes) s = applyMove(s, codeMove(s, c))
+    for (const x of main.querySelectorAll('[data-path].here')) x.classList.remove('here')
+    el.classList.add('here')
+    showOn(s, codeNodes(codes.at(-1)!))
+  })
 
   // ---- tabela de posições: tabuleiro da chave + entradas por lado na vez
   const showStats = (s: TableStats) => {
@@ -335,5 +338,5 @@ ${match}
   })
 
   show()
-  return { main, dispose() { worker.terminate() } }
+  return { main, dispose() { lab.terminate() } }
 }

@@ -1,17 +1,19 @@
 // Laboratório fora da thread da tela: lotes de partidas, tabela de posições (IndexedDB) e perft.
 // Só dados entram e saem; os textos ficam na página (src/ui/bots.ts).
-import { newGame } from '../engine/game'
+import { newGame, type GameState } from '../engine/game'
 import { PRESETS, type PresetId } from '../engine/rules'
 import { rng } from '../engine/rng'
 import type { Side } from '../engine/board'
-import { B2_SIMS, BOTS, addGame, matchSlot, monteCarloBot, newTally, playGame, type Tally } from './bot'
+import { B2_SIMS, BOTS, addGame, matchSlot, monteCarloBot, newTally, playGame, type Decision, type GameLog, type Tally } from './bot'
+import { newId, putBatch, putGames, type Batch, type BatchSpec, type GameLogRow, type GameSummary } from './arena-store'
 import { divide } from './perft'
 import { PositionTable, parseJSONL, type PositionRecord } from './position-table'
 import { idbStore } from './store-idb'
 
 export type LabRequest =
-  | { op: 'run'; preset: PresetId; games: number; seed: number; a: string; b: string; sims?: number } // confronto A × B em pares com troca de lado; sims = simulações do B2
+  | { op: 'queue'; batches: BatchSpec[] } // fila de lotes A × B (pares com troca de lado), um depois do outro, tudo gravado na Arena
   | { op: 'stop' }
+  | { op: 'think'; state: GameState; bot: string; sims: number; depth: number; seed: number } // o que o bot pensa nesta posição
   | { op: 'stats'; preset: PresetId }
   | { op: 'lookup'; preset: PresetId; key: string }
   | { op: 'sample'; preset: PresetId; seed: number }
@@ -23,7 +25,7 @@ export type LabRequest =
 export type { Tally }
 export type TableStats = { records: number; entries: number; evals: number }
 export type LabResponse =
-  | { id: number; progress: Tally; table: TableStats }
+  | { id: number; progress: Tally; table: TableStats; batch: number; batchId: string } // batch = índice do lote na fila
   | { id: number; done: true; data: unknown }
   | { id: number; error: string }
 
@@ -42,35 +44,63 @@ let stop = false
 const post = (r: LabResponse) => postMessage(r)
 const pause = () => new Promise((r) => setTimeout(r, 0))
 
-async function run(id: number, q: Extract<LabRequest, { op: 'run' }>): Promise<Tally> {
-  const t = await table(q.preset)
-  const store = idbStore(q.preset)
-  const rand = rng(q.seed)
-  const bot = (id: string) => (id === 'b2' ? monteCarloBot(q.sims ?? B2_SIMS) : BOTS[id])
-  const a = bot(q.a), b = bot(q.b)
-  const tally = newTally()
-  stop = false
+const botOf = (id: string, sims?: number) => (id === 'b2' ? monteCarloBot(sims ?? B2_SIMS) : BOTS[id])
+
+// Um lote: joga, grava cada partida (lances + decisões) em blocos e o placar no fim
+async function runBatch(id: number, index: number, spec: BatchSpec): Promise<Batch> {
+  const t = await table(spec.preset)
+  const store = idbStore(spec.preset)
+  const rand = rng(spec.seed)
+  const a = botOf(spec.a, spec.sims), b = botOf(spec.b, spec.sims)
+  const batch: Batch = { ...spec, id: newId(), at: Date.now(), tally: newTally(), status: 'running' }
+  await putBatch(batch)
+  let rows: { summary: GameSummary; log: GameLogRow }[] = []
   let last = performance.now()
-  for (let g = 0; g < q.games && !stop; g++) {
+  for (let g = 0; g < spec.games && !stop; g++) {
     const { aSide, first } = matchSlot(g)
     const bots: Record<Side, typeof a> = aSide === 'top' ? { top: a, bottom: b } : { top: b, bottom: a }
-    addGame(tally, g, aSide, playGame(PRESETS[q.preset], first, bots, t, rand))
-    if (g % 100 === 99) await t.flush(store)
+    const log: GameLog = { moves: [], decisions: [] }
+    const r = playGame(PRESETS[spec.preset], first, bots, t, rand, log)
+    addGame(batch.tally, g, aSide, r)
+    const gid = `${batch.id}-${g}`
+    rows.push({
+      summary: { id: gid, batchId: batch.id, g, preset: spec.preset, first, top: bots.top.id, bottom: bots.bottom.id, result: r.result, plies: r.plies, capped: r.capped },
+      log: { id: gid, ...log },
+    })
+    if (rows.length >= 50) { await putGames(rows); rows = []; await t.flush(store) }
     if (performance.now() - last > 150) {
-      post({ id, progress: tally, table: t.stats() })
+      post({ id, progress: batch.tally, table: t.stats(), batch: index, batchId: batch.id })
       await pause() // deixa chegar o 'stop'
       last = performance.now()
     }
   }
+  await putGames(rows)
   await t.flush(store)
-  post({ id, progress: tally, table: t.stats() })
-  return tally
+  batch.status = stop ? 'stopped' : 'done'
+  await putBatch(batch)
+  post({ id, progress: batch.tally, table: t.stats(), batch: index, batchId: batch.id })
+  return batch
+}
+
+async function runQueue(id: number, specs: BatchSpec[]): Promise<Batch[]> {
+  stop = false
+  const out: Batch[] = []
+  for (let i = 0; i < specs.length && !stop; i++) out.push(await runBatch(id, i, specs[i]))
+  return out
+}
+
+// Pensamento: tabela vazia e descartável, para o B2 simular tudo e montar a árvore (e nada ir para a tabela de verdade)
+function think(q: Extract<LabRequest, { op: 'think' }>): Decision {
+  const d: Decision = { chosen: '', candidates: [] }
+  botOf(q.bot, q.sims).pick(q.state, new PositionTable(), rng(q.seed), d, q.depth)
+  return d
 }
 
 async function handle(id: number, q: LabRequest): Promise<unknown> {
   switch (q.op) {
     case 'stop': stop = true; return null
-    case 'run': return run(id, q)
+    case 'queue': return runQueue(id, q.batches)
+    case 'think': return think(q)
     case 'stats': return (await table(q.preset)).stats()
     case 'lookup': return (await table(q.preset)).map.get(q.key) ?? null
     case 'sample': {

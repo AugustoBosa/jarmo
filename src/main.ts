@@ -7,6 +7,7 @@ import { gameView } from './ui/game'
 import { rulesView } from './ui/rules'
 import { configView } from './ui/config'
 import { botsView } from './ui/bots'
+import { arenaView } from './ui/arena'
 
 // Uma página, rotas por hash. Cada tela devolve seu conteúdo e, se quiser, algo para o lado direito da viga.
 export interface View { main: HTMLElement; slot?: HTMLElement; dispose?: () => void }
@@ -18,6 +19,7 @@ const routes: Record<string, () => View> = {
   regras: rulesView,
   config: configView,
   bots: botsView,
+  arena: arenaView,
 }
 
 applySettings(loadSettings())
@@ -33,7 +35,7 @@ function nav(route: string): string {
     ['bots', tr('Bots', 'Bots')],
     ['config', tr('Configurações', 'Settings')],
   ]
-  const active = route === 'jogo' ? 'novo' : route
+  const active = route === 'jogo' ? 'novo' : route === 'arena' ? 'bots' : route
   return items.map(([r, label]) => `<a href="#/${r}"${r === active ? ' aria-current="page"' : ''}>${label}</a>`).join('')
 }
 

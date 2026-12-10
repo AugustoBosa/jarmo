@@ -4,7 +4,7 @@ import { DEFAULT_PRESETS, PRESETS, type PresetId } from '../engine/rules'
 import { rng } from '../engine/rng'
 import { decode, encode, keyOf, stateOf } from './position-key'
 import { PositionTable, mergeRecord, parseJSONL, codeMove, moveCode } from './position-table'
-import { monteCarloBot, opportunistBot, playGame, randomBot, rollout, runMatch } from './bot'
+import { monteCarloBot, opportunistBot, playGame, randomBot, replay, rollout, runMatch, tourPairs, type Decision, type GameLog, type ThoughtNode } from './bot'
 import { campDistances, evalB1 } from './eval'
 import { perft } from './perft'
 
@@ -158,4 +158,48 @@ describe('B2 Monte Carlo', () => {
       expect(t.a.win / t.games).toBeGreaterThanOrEqual(0.9)
     }
   }, 120_000)
+})
+
+describe('Arena: registro e pensamento', () => {
+  it('com out preenchido, cada bot escolhe o mesmo lance que sem out (mesma semente)', () => {
+    for (const id of IDS) {
+      let s = newGame(PRESETS[id], 'bottom')
+      const rand = rng(5)
+      for (let i = 0; i < 6 && !s.result; i++) s = applyMove(s, randomBot.pick(s, new PositionTable(), rand))
+      for (const bot of [randomBot, opportunistBot, monteCarloBot(8)]) {
+        const plain = bot.pick(s, new PositionTable(), rng(4))
+        const d: Decision = { chosen: '', candidates: [] }
+        const traced = bot.pick(s, new PositionTable(), rng(4), d, 3)
+        expect(traced).toEqual(plain)
+        expect(d.chosen).toBe(moveCode(plain))
+        expect(d.candidates.length).toBe(new PositionTable().moves(s).length)
+      }
+    }
+  })
+
+  it('árvore do B2: n do candidato = simulações; filhos somam o n do pai', () => {
+    const s = newGame(PRESETS['jasir-oca'], 'bottom')
+    const d: Decision = { chosen: '', candidates: [] }
+    monteCarloBot(12).pick(s, new PositionTable(), rng(1), d, 3)
+    const check = (n: ThoughtNode) => {
+      if (!n.children) return
+      expect(n.children.reduce((a, c) => a + c.n!, 0)).toBe(n.n)
+      n.children.forEach(check)
+    }
+    for (const c of d.candidates) { expect(c.n).toBe(12); expect(c.children?.length).toBeGreaterThan(0); check(c) }
+  })
+
+  it('partida gravada se refaz até o mesmo resultado', () => {
+    for (const id of IDS) {
+      const log: GameLog = { moves: [], decisions: [] }
+      const r = playGame(PRESETS[id], 'top', { top: opportunistBot, bottom: randomBot }, new PositionTable(), rng(3), log)
+      expect(log.moves.length).toBe(r.plies)
+      expect(log.decisions.length).toBe(r.plies)
+      expect(replay(PRESETS[id], 'top', log.moves).result).toEqual(r.result)
+    }
+  })
+
+  it('torneio todos × todos: um lote por par, sem repetir', () => {
+    expect(tourPairs(['b0', 'b1', 'b2'])).toEqual([['b0', 'b1'], ['b0', 'b2'], ['b1', 'b2']])
+  })
 })
