@@ -1,40 +1,33 @@
 # Jarmo e Jazir: jogo de tabuleiro mongol online
 [![en](https://img.shields.io/badge/lang-en-red.svg)](README.md) [![pt-br](https://img.shields.io/badge/lang-pt--br-green.svg)](README.pt-br.md)
 
-Jogue **Jarmo** e a variante **Jazir** no navegador, grátis, sem instalar nada e sem cadastro. Duas pessoas jogam no mesmo aparelho (hot-seat), no PC ou no celular.
+Um jogo de estratégia tradicional para duas pessoas, direto no navegador.
 
-**Jogar agora:** https://augustobosa.github.io/jarmo/
+**▶ Usar online:** https://augustobosa.github.io/jarmo/
 
-## O que é o Jarmo
+![Tela do Jarmo](docs/img/capa.png)
 
-Jarmo é um jogo de estratégia abstrato para 2 jogadores, ligado pela tradição aos mongóis e tártaros (diz a lenda que Batu Khan jogava antes das batalhas; não há registro histórico que confirme). O tabuleiro tem 25 casas ligadas por linhas, num desenho assimétrico. Cada jogador tem 5 peças:
+## Comece em 30 segundos
 
-- move uma peça por turno, por uma linha, para uma casa ligada;
-- captura entrando na casa da peça inimiga; quem captura é **promovido**;
-- a peça que chega ao campo inimigo para ali; se estiver promovida, pode **repor** uma peça capturada.
+1. Abra o site e aperte **Jogar**.
+2. Mova uma peça por turno, por uma linha.
+3. Capture entrando na casa da peça inimiga; a sua peça é promovida.
+4. Em **Regras** estão o Jarmo e a variante Jazir.
 
-**Jazir:** no Jazir as peças não recuam e existe a ligação extra entre as casas 21 e 22.
+## O que você consegue fazer
 
-## O que o site faz
+- Jogar contra um amigo no mesmo aparelho.
+- Jogar contra um bot.
+- Jogar série de 1, 2, 4 ou 8 partidas, trocando de lado.
+- Usar relógio.
+- Rever os lances e desfazer.
 
-- Regras de Jarmo e Jazir aplicadas pelo motor (o site nunca mostra um lance ilegal).
-- Série de 1, 2, 4 ou 8 partidas, trocando lados e quem começa, para ser justa com o tabuleiro assimétrico.
-- Relógio opcional (3+2, 5+3, 10+5, 15+10 ou personalizado).
-- Histórico de lances em notação estilo xadrez (`b1-a3`, `b1xa3`, `@c1`), desfazer e desistir.
-- Em breve: jogar contra bots e um laboratório para criar e treinar bots.
+Grátis, sem instalar e sem cadastro.
 
-## Rodar local
+## Para programadores
 
-```bash
-npm install
-npm run dev      # http://localhost:5173
-npm test         # vitest
-npm run build
-```
+Como rodar, estrutura e funcionamento: [docs/TECHNICAL.pt-br.md](docs/TECHNICAL.pt-br.md).
 
-Cada push na `main` publica no GitHub Pages (`.github/workflows/pages.yml`).
+## Licença
 
-## Estrutura
-
-- `src/engine/`: motor puro em TypeScript (regras, tabuleiro em `board.json`), determinístico e pronto para bots.
-- `src/`: interface em Vite + TypeScript + SVG, sem framework de UI.
+[MIT](LICENSE).

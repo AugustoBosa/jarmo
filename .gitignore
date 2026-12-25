@@ -1,4 +1,4 @@
-﻿node_modules/
+node_modules/
 dist/
 graphify-out/
 .claude/worktrees/
@@ -24,10 +24,16 @@ CHANGELOG.md
 .impeccable/
 .obsidian/
 graphify-out/
-docs/
+/docs/*
+!/docs/TECHNICAL*.md
+!/docs/img/
 wiki/
 workflow/
 atalhos/
 
 # tabela de posições dos bots (gerada; exportar/importar pelo Laboratório)
 data/
+
+# interno (não publicar)
+AGENTS.md
+.graphifyignore
